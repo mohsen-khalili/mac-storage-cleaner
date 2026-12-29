@@ -105,6 +105,22 @@ def build(base):
     h.text(f"{tide}/app/build.gradle.kts", 'android {\n  compileSdk = libs.versions.compileSdk.get().toInt()\n  ndkVersion = "26.1.10909125"\n}', 4)
     h.text(f"{tide}/app/src/main/AndroidManifest.xml", "<manifest/>", 4)
 
+    # More forgotten projects: a front-end one, a Python one, an iOS one and a Rust one
+    shop = "Projects/shop-front"
+    h.text(f"{shop}/package.json", "{}", 140)
+    h.text(f"{shop}/pnpm-lock.yaml", "", 140)
+    h.file(f"{shop}/src/main.ts", 40, 140)
+    h.file(f"{shop}/node_modules/packages.js", 1.3 * GB, 140)
+    h.file(f"{shop}/.angular/cache.bin", 0.9 * GB, 140)
+    h.file(f"{shop}/dist/bundle.js", 0.2 * GB, 140)
+    h.text("Projects/price-model/pyproject.toml", "", 175)
+    h.text("Projects/price-model/.venv/pyvenv.cfg", "", 175)
+    h.file("Projects/price-model/.venv/lib/packages.so", 1.6 * GB, 175)
+    h.text("Projects/harbor-ios/Podfile", "", 260)
+    h.file("Projects/harbor-ios/Pods/frameworks.a", 0.7 * GB, 260)
+    h.text("Projects/log-sifter/Cargo.toml", "", 190)
+    h.file("Projects/log-sifter/target/release.bin", 2.4 * GB, 190)
+
     # Android SDK and emulators
     sdk = "Library/Android/sdk"
     for api, days in ((30, 500), (31, 320), (33, 260), (35, 4), (36, 20)):
@@ -140,6 +156,13 @@ def build(base):
     h.file("Library/Caches/org.fernway.browser/data", 2.2 * GB)
     h.file("Library/Caches/ms-playwright/chromium", 1.4 * GB, 100)
     h.file("Library/Caches/Homebrew/downloads.tar", 1.8 * GB, 50)
+    h.file("Library/Caches/Yarn/v6/packages.tgz", 1.1 * GB, 60)
+    h.file("Library/Caches/pip/http/wheels", 0.8 * GB, 40)
+    h.file("Library/Caches/Cypress/app.zip", 1.2 * GB, 90)
+    h.file("Library/Caches/JetBrains/WebStorm2025.1/index", 1.9 * GB, 230)
+    h.file("Library/Caches/JetBrains/WebStorm2026.2/index", 0.9 * GB)
+    h.file(".npm/_cacache/content", 2.3 * GB, 6)
+    h.file("Library/pnpm/store/v10/files", 3.6 * GB, 9)
     h.file("Library/Caches/Google/AndroidStudio2024.1/index", 2.9 * GB, 190)
     h.file("Library/Caches/Google/AndroidStudio2026.1/index", 1.2 * GB)
     h.file("Library/Application Support/Google/AndroidStudio2024.1/options.xml", 0.4 * GB, 190)
@@ -149,6 +172,12 @@ def build(base):
     h.file("Library/Application Support/MobileSync/Backup/0000-demo-phone/Manifest.db", 11.2 * GB, 500)
     h.file("Library/Application Support/Slack/Cache/data", 0.7 * GB)
     h.file("Library/Developer/Xcode/DerivedData/Harbor/build.o", 6.3 * GB, 33)
+    h.file("Library/Developer/Xcode/iOS DeviceSupport/iPhone 18.2/symbols", 5.4 * GB, 300)
+    h.file("Library/Developer/CoreSimulator/Devices/demo-device/data.img", 7.8 * GB, 45)
+    for version, days in (("v20.11.0", 400), ("v20.19.4", 120), ("v24.4.1", 2)):
+        h.file(f".nvm/versions/node/{version}/bin/node", 0.18 * GB, days)
+    for build, days in (("temurin-21.0.2.jdk", 500), ("temurin-21.0.8.jdk", 60)):
+        h.file(f"Library/Java/JavaVirtualMachines/{build}/Contents/Home/lib/modules", 0.3 * GB, days)
     h.file("Library/Logs/diagnostics.log", 0.3 * GB, 8)
     h.file("Library/Containers/com.docker.docker/Data/vms/0/Docker.raw", 38 * GB)
     h.file("Library/Containers/net.mapmoth.viewer/Data/tiles.db", 2.4 * GB, 380)
@@ -182,7 +211,7 @@ def answer(args):
     if args[0] == "mdfind":
         return shell.Result(True, "")
     if args[0] == "git":
-        return shell.Result("ls-files" in args or args[-1] == "build", "")
+        return shell.Result("ls-files" in args or args[-1] in ("build", "dist", "target"), "")
     if args[0] == "docker":
         return shell.Result(True, docker_answer(line))
     if args[0] == "brew":

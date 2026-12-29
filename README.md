@@ -2,16 +2,59 @@
 
 # Mac Storage
 
-See what fills your Mac, get suggestions with a reason for each one, and clean up without deleting anything.
+See what fills your Mac, get suggestions with a reason for each one, and clean up without deleting anything. Made with developers in mind, and useful to everyone.
 
 ![The Smart tab, with layers for each suggestion on the left and the reasons on the right](docs/smart.png)
 
 *All pictures here show made-up files.*
 
+- **It knows developer leftovers.** Old `node_modules`, Docker images, Android SDK versions, Xcode builds and [much more](#what-it-knows-about-developer-tools).
 - **Nothing is deleted.** Things you choose go to the Trash, so you can put them back.
-- **You see it first.** Every item has a preview that changes nothing, and you confirm the full list before a move.
+- **You see it first.** Every suggestion has a preview that changes nothing, and you confirm the full list before a move.
 - **It stays on your Mac.** The app sends nothing to the internet. It has no account and no tracking.
-- **No extra packages.** The code is plain Python and a small web page.
+- **It costs nothing.** It covers the disk space part of what paid Mac cleaners do: a map of your disk, caches, leftovers, copies, big files and unused apps. It doesn't scan for malware or tune your Mac.
+
+## What it knows about developer tools
+
+Developer tools leave a lot behind, in places that are hard to find and hard to judge. Mac Storage looks at your projects and tools to tell what is still in use.
+
+### What it can move to the Trash for you
+
+| You work with | It finds |
+|---|---|
+| Front end and Node | `node_modules`, `.next`, `.nuxt`, `.angular`, `.turbo` and `.parcel-cache`, `dist` and `build`†, old Node versions from nvm |
+| Android | SDK platforms, system images, build tools, NDK, CMake and sources that no project or emulator needs, and emulators you don't start |
+| iOS and Mac | Xcode's DerivedData, device support files and archives, simulator caches, `Pods` |
+| Java and Kotlin | Gradle caches and old Gradle versions, the Maven library folder, `target`†, old Java builds |
+| Python | Virtual environments in projects, pip's cache |
+| Flutter, Rust, .NET, Go, PHP | `.dart_tool`, `target`†, `bin` and `obj`†, `vendor`† |
+| JetBrains IDEs and Android Studio | Caches, settings and logs of versions you have replaced |
+| VS Code and Cursor | Caches, old copies of extensions, and VS Code's saved state of your projects |
+| Test tools | What Playwright, Cypress and others keep in `~/Library/Caches` |
+| Virtual machines | Parallels, VMware Fusion and UTM machines you don't start |
+
+† People also use these names for their own files, so git must confirm that the folder is ignored and holds no tracked file.
+
+![Forgotten projects, each with the folders a tool can make again](docs/smart-projects.png)
+
+For Android, it reads the build files of your projects and the settings of your emulators, so it can say why a version is no longer needed.
+
+![Android SDK versions, each with the reason nothing uses it](docs/smart-android.png)
+
+### What it shows you the command for
+
+These tools keep their own records, so moving their files by hand would break them. The app shows how much they hold and the tool's own clean-up command, with a Copy button. It never runs the command.
+
+| Tool | What you see |
+|---|---|
+| Docker | Four separate steps: unused images, stopped containers, unused volumes and build cache. The preview marks each one as staying or going |
+| Homebrew | What `brew cleanup` would remove |
+| npm, Yarn, pnpm, NuGet | The size and contents of the cache |
+| iOS simulators | The ones your Xcode can't run any more |
+| Ollama, Minikube | Your models and your clusters |
+| Time Machine | How many snapshots are on this disk |
+
+It looks for projects up to six folders deep in the usual places, such as `Projects`, `Developer`, `github`, `src`, `repos`, `work`, `IdeaProjects`, `AndroidStudioProjects`, `Documents` and `Desktop`.
 
 ## Install
 
@@ -58,13 +101,23 @@ With the Terminal version, these permissions go to Terminal.
 
 **Explore** is a map of your home folder. Bigger blocks take more space. Click one to go inside. Well-known folders, such as Application Support, come with a line about what they are.
 
-**Smart** looks for things you probably don't need and tells you why. It sorts them into *Safe bets*, *Take a look* and *Your call*. Nothing is ticked for you.
+![Explore, with a block for each folder](docs/explore.png)
 
-**Junk** lists the usual places for leftovers. **SAFE** means apps make it again on their own. **REVIEW** means look first. Docker comes in four separate steps: unused images, stopped containers, unused volumes and build cache.
+**Smart** looks for things you probably don't need and tells you why. It sorts them into *Safe bets*, *Take a look* and *Your call*. Nothing is ticked for you. The first picture on this page shows it.
+
+**Junk** lists the usual places for leftovers. **SAFE** means apps make it again on their own. **REVIEW** means look first.
+
+![Junk, with the four Docker steps at the top](docs/junk.png)
 
 **Apps** shows each app's size and when you last opened it.
 
+![Apps, with the ones not opened for a year in red](docs/apps.png)
+
 **Big files** lists every file over 500 MB.
+
+![Big files, with the ones not used for six months in red](docs/big-files.png)
+
+Before anything moves, you see the full list once more:
 
 ![The last look before a move, with every item and its size](docs/review.png)
 

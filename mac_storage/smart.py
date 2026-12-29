@@ -312,9 +312,8 @@ def unused_apps(ctx):
 
 
 def forgotten_files(ctx):
-    skip = [cfg.lib, cfg.path(".*")] + ["*" + ext for ext in sorted(BUNDLES)]
     items = []
-    for path, st in find_big(300, skip):
+    for path, st in ctx["big"]:
         days = days_since(max(st.st_atime, st.st_mtime))
         if days >= 180:
             items.append(suggest(path, file_kb(st), f"Not opened for {days} days"))
@@ -370,7 +369,11 @@ def still_off(path):
 # ---------------------------------------------------------------- caches and tools
 def caches(ctx):
     makers = {bid: os.path.basename(path)[:-4] for path, bid in ctx["apps"].items() if bid}
-    pairs = [(p, f"Cache of {makers.get(os.path.basename(p), 'an app or tool')}", {}) for p in children(os.path.join(cfg.lib, "Caches"))
+
+    def whose(folder):  # tools name their folder after themselves, apps use an id such as com.maker.app
+        return makers.get(folder, folder if "." not in folder else "an app")
+
+    pairs = [(p, f"Cache of {whose(os.path.basename(p))}", {}) for p in children(os.path.join(cfg.lib, "Caches"))
              if os.path.isdir(p) and not os.path.islink(p) and os.path.basename(p) not in NOT_JUST_CACHE
              and not os.path.basename(p).startswith("com.apple.") and os.path.basename(p) != "CloudKit"]
     for rel, what in (("Library/Caches/Google/Chrome", "Chrome cache"), ("Library/Developer/Xcode/DerivedData", "Xcode build files"),
@@ -424,10 +427,18 @@ def read_projects(ctx):
     return []
 
 
+def read_big_files(ctx):
+    """Runs before the check for copies, because reading a file can make it look recently used."""
+    skip = [cfg.lib, cfg.path(".*")] + ["*" + ext for ext in sorted(BUNDLES)]
+    ctx["big"] = find_big(300, skip)
+    return []
+
+
 # A path is suggested once. When two checks find the same thing, the earlier one keeps it.
 CHECKS = [
     ("Reading which apps you have", read_apps),
     ("Finding your code projects", read_projects),
+    ("Searching for big files", read_big_files),
     ("Looking for projects you left behind", forgotten_projects),
     ("Matching installers with installed apps", installers),
     ("Comparing files to find copies", duplicates),
@@ -440,7 +451,7 @@ CHECKS = [
     ("Checking virtual machines", machines),
     ("Looking at old screenshots", screenshots),
     ("Checking when you last opened each app", unused_apps),
-    ("Searching for big forgotten files", forgotten_files),
+    ("Picking big files you may have forgotten", forgotten_files),
 ]
 
 _state = {"running": False, "done": False, "steps": [], "findings": []}
@@ -463,7 +474,7 @@ def start():
 
 def run():
     forget_sizes()
-    ctx = {"apps": {}, "projects": []}
+    ctx = {"apps": {}, "projects": [], "big": []}
     taken, staying = set(), set()
     for step, (_, check) in zip(_state["steps"], CHECKS):
         step["status"] = "run"

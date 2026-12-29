@@ -123,7 +123,7 @@ class Moving(OnDemoHome):
         os.makedirs(cfg.path("Library/Caches/JetBrains/WebStorm2026.1/LocalHistory"))
         oid = next(r["id"] for r in junk.rows() if r["label"] == "App caches")
         trash.move([oid])
-        self.assertEqual(sorted(os.listdir(cfg.path("Library/Caches"))), ["Google", "Homebrew", "JetBrains", "com.apple.something"])
+        self.assertEqual(sorted(os.listdir(cfg.path("Library/Caches"))), ["Google", "Homebrew", "JetBrains", "Yarn", "com.apple.something"])
 
     def test_finder_gets_the_path_as_data(self):
         """A stand-in for osascript shows that quotes, line breaks and dashes in a name reach Finder untouched."""
@@ -148,7 +148,10 @@ class SmartTab(OnDemoHome):
         found = self.scan()
         self.assertEqual(self.paths(found["projects"]), {
             "Projects/recipe-box/node_modules", "Projects/recipe-box/.next", "AndroidStudioProjects/TrailMap/.gradle",
-            "AndroidStudioProjects/TrailMap/app/build"})
+            "AndroidStudioProjects/TrailMap/app/build", "Projects/shop-front/node_modules", "Projects/shop-front/.angular",
+            "Projects/shop-front/dist", "Projects/price-model/.venv", "Projects/harbor-ios/Pods", "Projects/log-sifter/target"})
+        self.assertEqual(self.paths(found["runtimes"]), {".nvm/versions/node/v20.11.0", "Library/Java/JavaVirtualMachines/temurin-21.0.2.jdk"})
+        self.assertIn("Library/Caches/JetBrains/WebStorm2025.1", self.paths(found["ides"]))
         self.assertEqual(self.paths(found["installers"]), {"Downloads/Slack-4.41.105-macOS.dmg", "Downloads/ParcelStudio-3.2.dmg"})
         self.assertEqual(self.paths(found["copies"]), {"Downloads/Lake weekend (1).mov"})
         self.assertEqual(self.paths(found["duplicates"]), {"Desktop/Keynote draft.mp4"})
@@ -165,6 +168,13 @@ class SmartTab(OnDemoHome):
             os.utime(cfg.path(p), (0, 0))
         every = [i["path"] for f in self.scan().values() for i in f["items"]]
         self.assertNotIn(cfg.path("Movies/Lake weekend.mov"), every)
+
+    def test_comparing_files_does_not_make_them_look_used(self):
+        for name in ("one", "two"):
+            with open(cfg.path("Movies", name + ".mov"), "wb") as f:
+                f.write(name.encode() * (1 << 20))
+            os.utime(cfg.path("Movies", name + ".mov"), (0, 0))
+        self.assertLessEqual({"Movies/one.mov", "Movies/two.mov"}, self.paths(self.scan()["bigfiles"]))
 
     def test_a_project_touched_after_the_scan_keeps_its_folders(self):
         items = [i["id"] for i in self.scan()["projects"]["items"] if "recipe-box" in i["path"]]
