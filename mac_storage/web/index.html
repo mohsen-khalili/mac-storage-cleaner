@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Mac Storage</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Mac Storage</h1>
+  <div class="disk">
+    <div id="disk-text">&nbsp;</div>
+    <div class="disk-bar"><div id="disk-used"></div></div>
+  </div>
+</header>
+<nav>
+  <button data-tab="explore">Explore</button>
+  <button data-tab="smart">Smart</button>
+  <button data-tab="junk">Junk</button>
+  <button data-tab="apps">Apps</button>
+  <button data-tab="big">Big files</button>
+  <span id="demo" hidden>Demo with made-up files</span>
+</nav>
+<main id="view"></main>
+<footer id="coffee" hidden><a href="/coffee/index.html" target="_blank" rel="noopener">Buy me a coffee</a></footer>
+<div id="tray" hidden></div>
+<dialog id="dialog"></dialog>
+<script src="/app.js"></script>
+</body>
+</html>

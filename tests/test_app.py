@@ -1,0 +1,356 @@
+"""python3 -m unittest. Every test works on the made-up home from demo.py or in a temporary folder."""
+import http.client
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+from mac_storage import android, demo, docker, folders, junk, measure, preview, projects, shell, smart, trash
+from mac_storage.config import cfg
+from mac_storage.server import Server
+
+DAY = 86400
+
+
+class OnDemoHome(unittest.TestCase):
+    def setUp(self):
+        trash.reset()
+        measure.forget_sizes()
+        demo.use()
+
+    def exists(self, rel):
+        return os.path.lexists(cfg.path(rel))
+
+    def scan(self):
+        smart._state.update(steps=[{"name": n, "status": "wait"} for n, _ in smart.CHECKS], findings=[])
+        smart.run()
+        self.assertEqual([s for s in smart.status()["steps"] if s["status"] != "ok"], [])
+        return {f["id"]: f for f in smart.status()["findings"]}
+
+    def paths(self, finding):
+        return {cfg.short(i["path"])[2:] for i in finding["items"]}
+
+
+class WhatMayMove(OnDemoHome):
+    def refused(self, rel_or_path):
+        path = rel_or_path if rel_or_path.startswith("/") else cfg.path(rel_or_path)
+        os.makedirs(os.path.dirname(path), exist_ok=True) if path.startswith(cfg.home) else None
+        if not os.path.lexists(path) and path.startswith(cfg.home):
+            os.makedirs(path)
+        self.assertIsNotNone(trash.why_not(path), path)
+
+    def test_folders_that_always_stay(self):
+        for rel in ("Documents", "Downloads", "Library", "Library/Caches", "Library/Application Support", "Library/Keychains",
+                    "Library/Keychains/login.keychain-db", ".ssh", ".ssh/id_ed25519", "library/keychains/x", "Projects",
+                    "Library/Mail/V10", ".Trash/x", "Library/Mobile Documents"):
+            self.refused(rel)
+        self.refused(cfg.home)
+
+    def test_outside_home_stays(self):
+        self.refused("/etc/hosts")
+        self.refused(os.path.dirname(cfg.home))
+
+    def test_odd_paths_stay(self):
+        self.refused(cfg.home + "/Downloads/../.ssh")
+        self.assertIsNotNone(trash.why_not("Downloads/x"))
+        self.assertIsNotNone(trash.why_not(cfg.path("Downloads/not-there")))
+
+    def test_links_are_not_followed(self):
+        outside = tempfile.mkdtemp()
+        with open(os.path.join(outside, "precious.txt"), "w") as f:
+            f.write("x")
+        os.symlink(os.path.join(outside, "precious.txt"), cfg.path("Downloads/link.dmg"))
+        os.symlink(outside, cfg.path("Downloads/linked-folder"))
+        self.refused("Downloads/link.dmg")
+        self.refused("Downloads/linked-folder/precious.txt")
+
+    def test_ordinary_things_may_move(self):
+        for rel in ("Downloads/ParcelStudio-3.2.dmg", "Library/Caches/ms-playwright", "Applications/Lantern CAD.app"):
+            self.assertIsNone(trash.why_not(cfg.path(rel)), rel)
+
+
+class Moving(OnDemoHome):
+    def test_unknown_ids_do_nothing(self):
+        self.assertEqual(trash.move(["nope", cfg.path("Documents")]), [])
+
+    def test_a_changed_file_stays(self):
+        path = cfg.path("Downloads/fonts-and-textures.zip")
+        oid = trash.offer(path)
+        with open(path, "ab") as f:
+            f.write(b"new")
+        self.assertFalse(trash.move([oid])[0]["ok"])
+        self.assertTrue(os.path.exists(path))
+
+    def test_plan_and_move_agree(self):
+        oid = trash.offer(cfg.path("Library/Caches/ms-playwright"))
+        plan = trash.plan([oid])
+        self.assertTrue(self.exists("Library/Caches/ms-playwright"))
+        self.assertEqual(plan["steps"][0]["count"], 1)
+        self.assertTrue(trash.move([oid])[0]["ok"])
+        self.assertFalse(self.exists("Library/Caches/ms-playwright"))
+        self.assertTrue(self.exists(".Trash/ms-playwright"))
+
+    def test_only_the_outer_of_two_nested_choices_moves(self):
+        outer = trash.offer(cfg.path("Projects/recipe-box/node_modules"))
+        inner = trash.offer(cfg.path("Projects/recipe-box/node_modules/packages.js"))
+        self.assertEqual([r["id"] for r in trash.move([inner, outer])], [outer])
+
+    def test_one_copy_always_stays(self):
+        a, b = cfg.path("Documents/Talks/Keynote draft.mp4"), cfg.path("Desktop/Keynote draft.mp4")
+        first, second = trash.offer(b, twin=a), trash.offer(a)
+        results = trash.move([first, second])
+        self.assertEqual([r["ok"] for r in results], [True, False])
+        self.assertTrue(os.path.exists(a))
+
+    def test_a_copy_stays_when_the_other_one_changed(self):
+        a, b = cfg.path("Documents/Talks/Keynote draft.mp4"), cfg.path("Desktop/Keynote draft.mp4")
+        oid = trash.offer(b, twin=a)
+        with open(a, "r+b") as f:
+            f.write(b"edited")
+        self.assertFalse(trash.move([oid])[0]["ok"])
+        self.assertTrue(os.path.exists(b))
+
+    def test_two_reasons_for_one_path_keep_their_own_checks(self):
+        path = cfg.path("Desktop/Keynote draft.mp4")
+        self.assertNotEqual(trash.offer(path), trash.offer(path, twin=cfg.path("Documents/Talks/Keynote draft.mp4")))
+
+    def test_caches_that_hold_more_than_cache_stay(self):
+        os.makedirs(cfg.path("Library/Caches/com.apple.something"))
+        os.makedirs(cfg.path("Library/Caches/JetBrains/WebStorm2026.1/LocalHistory"))
+        oid = next(r["id"] for r in junk.rows() if r["label"] == "App caches")
+        trash.move([oid])
+        self.assertEqual(sorted(os.listdir(cfg.path("Library/Caches"))), ["Google", "Homebrew", "JetBrains", "com.apple.something"])
+
+    def test_finder_gets_the_path_as_data(self):
+        """A stand-in for osascript shows that quotes, line breaks and dashes in a name reach Finder untouched."""
+        folder = tempfile.mkdtemp()
+        tool = os.path.join(folder, "osascript")
+        with open(tool, "w") as f:
+            f.write(f"#!{sys.executable}\nimport os, sys\nos.remove(sys.argv[-1])\n")
+        os.chmod(tool, os.stat(tool).st_mode | stat.S_IEXEC)
+        path = cfg.path('Downloads/-e "quoted"\n\\ end tell.dmg')
+        open(path, "w").close()
+        with mock.patch.object(cfg, "demo", False), mock.patch.dict(os.environ, {"PATH": folder}):
+            self.assertIsNone(trash.send_to_trash(path))
+        self.assertFalse(os.path.lexists(path))
+
+    def test_a_silent_failure_is_reported(self):
+        with mock.patch.object(cfg, "demo", False), mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stderr="")):
+            self.assertIsNotNone(trash.send_to_trash(cfg.path("Downloads/ParcelStudio-3.2.dmg")))
+
+
+class SmartTab(OnDemoHome):
+    def test_findings(self):
+        found = self.scan()
+        self.assertEqual(self.paths(found["projects"]), {
+            "Projects/recipe-box/node_modules", "Projects/recipe-box/.next", "AndroidStudioProjects/TrailMap/.gradle",
+            "AndroidStudioProjects/TrailMap/app/build"})
+        self.assertEqual(self.paths(found["installers"]), {"Downloads/Slack-4.41.105-macOS.dmg", "Downloads/ParcelStudio-3.2.dmg"})
+        self.assertEqual(self.paths(found["copies"]), {"Downloads/Lake weekend (1).mov"})
+        self.assertEqual(self.paths(found["duplicates"]), {"Desktop/Keynote draft.mp4"})
+        self.assertEqual(self.paths(found["orphans"]), {"Library/Containers/net.mapmoth.viewer"})
+        self.assertEqual(self.paths(found["apps"]), {"Applications/Lantern CAD.app", "Applications/Tidepool Audio.app"})
+
+    def test_nothing_is_suggested_twice(self):
+        every = [i["path"] for f in self.scan().values() for i in f["items"]]
+        for a in every:
+            self.assertEqual([b for b in every if a == b or a.startswith(b + "/")], [a])
+
+    def test_the_kept_copy_is_never_suggested(self):
+        for p in ("Movies/Lake weekend.mov", "Downloads/Lake weekend (1).mov"):  # both old enough to be "forgotten"
+            os.utime(cfg.path(p), (0, 0))
+        every = [i["path"] for f in self.scan().values() for i in f["items"]]
+        self.assertNotIn(cfg.path("Movies/Lake weekend.mov"), every)
+
+    def test_a_project_touched_after_the_scan_keeps_its_folders(self):
+        items = [i["id"] for i in self.scan()["projects"]["items"] if "recipe-box" in i["path"]]
+        os.utime(cfg.path("Projects/recipe-box/src/index.js"))
+        self.assertFalse(any(r["ok"] for r in trash.move(items)))
+        self.assertTrue(self.exists("Projects/recipe-box/node_modules"))
+
+    def test_moving_removes_the_item_from_the_results(self):
+        items = {i["id"] for i in self.scan()["installers"]["items"]}
+        trash.move(items)
+        self.assertNotIn("installers", {f["id"] for f in smart.forget(items)["findings"]})
+
+    def test_no_dates_from_macos_means_no_unused_apps(self):
+        with mock.patch.object(demo, "LAST_OPENED", {}):
+            self.assertNotIn("apps", self.scan())
+
+    def test_a_failed_search_index_means_no_orphans(self):
+        def no_index(args):
+            return shell.Result(False, "") if args[0] == "mdfind" else demo.answer(args)
+        with mock.patch.object(shell, "fake", no_index):
+            self.assertNotIn("orphans", self.scan())
+
+    def test_a_check_that_fails_does_not_stop_the_others(self):
+        with mock.patch.object(smart, "CHECKS", [("Broken", lambda ctx: 1 / 0)] + smart.CHECKS):
+            smart._state.update(steps=[{"name": n, "status": "wait"} for n, _ in smart.CHECKS], findings=[])
+            smart.run()
+        self.assertEqual(smart.status()["steps"][0]["status"], "failed")
+        self.assertTrue(smart.status()["findings"])
+
+
+class Projects(OnDemoHome):
+    def test_git_decides_about_folders_people_also_use(self):
+        repo = cfg.path("Projects/real-git")
+        os.makedirs(repo + "/build")
+        os.makedirs(repo + "/dist")
+        for rel, text in (("package.json", "{}"), (".gitignore", "dist/\n"), ("build/webpack.config.js", "mine"), ("dist/out.js", "made")):
+            with open(os.path.join(repo, rel), "w") as f:
+                f.write(text)
+        subprocess.run(["git", "init", "-q", repo], check=True)
+        with mock.patch.object(shell, "fake", None):
+            project = next(p for p in projects.scan() if p.path == repo)
+            self.assertEqual([os.path.basename(p) for p, _ in projects.rebuildable(project)], ["dist"])
+
+    def test_modules_belong_to_the_outermost_project(self):
+        roots = {p.path: p.root for p in projects.scan()}
+        for name in ("TideClock", "TrailMap"):
+            self.assertEqual(roots[cfg.path("AndroidStudioProjects", name, "app")], cfg.path("AndroidStudioProjects", name))
+
+    def test_git_activity_counts(self):
+        os.utime(cfg.path("Projects/recipe-box/.git/HEAD"))
+        self.assertEqual(projects.idle(cfg.path("Projects/recipe-box")), 0)
+
+    def test_a_huge_project_counts_as_in_use(self):
+        with mock.patch.object(projects, "MAX_FILES", 1):
+            self.assertEqual(projects.idle(cfg.path("Projects/recipe-box")), 0)
+
+
+class Android(OnDemoHome):
+    def verdicts(self):
+        return {r["name"]: (r["suggest"], r["safety"]) for r in android.report()["rows"]}
+
+    def test_verdicts(self):
+        v = self.verdicts()
+        self.assertEqual(v["Platform android-30"], (True, "SAFE"))
+        self.assertEqual(v["Platform android-31"], (True, "REVIEW"))  # only an old project
+        self.assertFalse(v["Platform android-35"][0])                 # needed, through a version catalog
+        self.assertFalse(v["Platform android-36"][0])                 # the newest
+        self.assertEqual(v["NDK 23.1.7779620"], (True, "SAFE"))
+        self.assertFalse(v["NDK 26.1.10909125"][0])
+        self.assertEqual(v["System image android-31/google_apis/arm64-v8a"], (True, "REVIEW"))
+        self.assertFalse(v["System image android-35/google_apis/arm64-v8a"][0])
+        self.assertTrue(v["Emulator Pixel 4 Old"][0])
+        self.assertFalse(v["Emulator Pixel 9"][0])
+
+    def test_an_unreadable_project_makes_every_platform_a_review(self):
+        with open(cfg.path("AndroidStudioProjects/TideClock/gradle/libs.versions.toml"), "w") as f:
+            f.write("")
+        self.assertEqual(self.verdicts()["Platform android-30"], (True, "REVIEW"))
+
+    def test_an_emulator_takes_its_settings_file_along(self):
+        row = next(r for r in junk.rows() if r["label"] == "Emulator Pixel 4 Old")
+        trash.move([row["id"]])
+        self.assertFalse(self.exists(".android/avd/Pixel_4_Old.avd") or self.exists(".android/avd/Pixel_4_Old.ini"))
+
+    def test_ways_to_write_a_version(self):
+        folder = tempfile.mkdtemp()
+        for text, api in (("compileSdk 34", 34), ("compileSdkVersion 33", 33), ('compileSdkVersion("android-32")', 32),
+                          ("compileSdk = 35", 35), ("compileSdkVersion = 29", 29)):
+            with open(os.path.join(folder, "build.gradle"), "w") as f:
+                f.write("android {\n  " + text + "\n}\n// compileSdk 1")
+            self.assertEqual({v for k, v in android.needs_of(folder) if k == "platforms"}, {f"android-{api}"}, text)
+
+
+class Docker(OnDemoHome):
+    def test_four_steps_in_order(self):
+        rows = [r for r in junk.rows() if r.get("group") == "docker"]
+        self.assertEqual([r["preview"] for r in rows], ["docker-images", "docker-containers", "docker-volumes", "docker-cache"])
+        self.assertFalse(any(r.get("id") for r in rows))  # Docker's own files are never moved
+
+    def test_previews(self):
+        gone = lambda key: [r[0] for r in preview.show(key)["sections"][0]["rows"] if r[3]]
+        self.assertEqual(gone("docker-images"), ["recipe-box:dev"])
+        self.assertEqual(len(gone("docker-containers")), 1)
+        self.assertEqual(gone("docker-volumes"), ["recipe-db-data"])
+
+    def test_sizes(self):
+        self.assertEqual(docker.parse_size("1.5GB (40%)"), int(1.5e9 / 1024))
+        self.assertEqual(docker.parse_size("12kB"), 11)
+        self.assertEqual(docker.parse_size("N/A"), 0)
+
+
+class JunkTab(OnDemoHome):
+    def test_every_row_can_be_previewed(self):
+        for r in junk.rows():
+            if r.get("preview"):
+                self.assertTrue(preview.show(r["preview"])["sections"], r["label"])
+
+    def test_a_project_in_use_is_not_safe(self):
+        rows = {r["label"]: r["safety"] for r in junk.rows()}
+        self.assertEqual(rows["Libraries of plant-journal"], "REVIEW")
+        self.assertEqual(rows["Libraries of recipe-box"], "SAFE")
+
+    def test_previews_change_nothing(self):
+        before = sorted(os.path.join(h, f) for h, _, fs in os.walk(cfg.home) for f in fs)
+        for r in junk.rows():
+            preview.show(r.get("preview") or "")
+        self.assertEqual(before, sorted(os.path.join(h, f) for h, _, fs in os.walk(cfg.home) for f in fs))
+
+
+class TheServer(OnDemoHome):
+    def setUp(self):
+        super().setUp()
+        self.server = Server().in_background()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def ask(self, path, body=None, token=None, host=None):
+        c = http.client.HTTPConnection(*self.server.server_address[:2])
+        headers = {"Host": host or self.server.host, "X-Token": self.server.token if token is None else token}
+        c.request("GET" if body is None else "POST", path, None if body is None else json.dumps(body), headers)
+        r = c.getresponse()
+        data = r.read().decode()
+        c.close()
+        return r.status, data
+
+    def test_the_secret_is_needed_and_never_served(self):
+        self.assertEqual(self.ask("/api/start")[0], 200)
+        self.assertEqual(self.ask("/api/start", token="wrong")[0], 403)
+        self.assertEqual(self.ask("/api/trash", {"ids": []}, token="")[0], 403)
+        for page in ("/", "/app.js", "/style.css"):
+            status, text = self.ask(page, token="")
+            self.assertEqual(status, 200)
+            self.assertNotIn(self.server.token, text)
+
+    def test_other_host_names_get_nothing(self):
+        for path in ("/", "/api/start"):
+            self.assertEqual(self.ask(path, host="evil.example:80")[0], 403)
+
+    def test_paths_are_not_accepted_for_the_trash(self):
+        self.ask("/api/trash", {"ids": [cfg.path("Documents/Talks")], "path": cfg.path("Documents/Talks")})
+        self.assertTrue(self.exists("Documents/Talks"))
+
+    def test_explore_stays_at_home(self):
+        self.assertIn("error", json.loads(self.ask("/api/explore?path=/etc")[1]))
+        self.assertIn("error", json.loads(self.ask("/api/explore?path=" + cfg.home + "/../../..")[1]))
+        self.assertTrue(json.loads(self.ask("/api/explore?path=" + cfg.home)[1])["items"])
+
+    def test_no_coffee_link_without_an_address(self):
+        made = os.path.exists(os.path.join(os.path.dirname(measure.__file__), "web", "coffee", "index.html"))
+        self.assertEqual(json.loads(self.ask("/api/start")[1])["coffee"], made)
+        self.assertEqual(self.ask("/coffee/index.html", token="")[0], 200 if made else 403)
+
+    def test_strange_input(self):
+        self.assertEqual(self.ask("/api/nothing")[0], 404)
+        self.assertEqual(self.ask("/api/trash", [1, 2])[0], 500)
+        self.assertEqual(json.loads(self.ask("/api/plan", {"ids": "abc"})[1])["steps"], [])
+
+
+class SmallThings(OnDemoHome):
+    def test_versions_sort_as_numbers(self):
+        self.assertEqual(sorted(["9.1", "10.0", "8.10", "8.9"], key=measure.version_key), ["8.9", "8.10", "9.1", "10.0"])
+
+    def test_folder_explanations(self):
+        self.assertIn("Chrome", folders.about(cfg.path("Library/Application Support/Google")))
+        self.assertIsNone(folders.about(cfg.path("Projects")))
+
+
+if __name__ == "__main__":
+    unittest.main()

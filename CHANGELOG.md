@@ -1,0 +1,13 @@
+# Changes
+
+## 1.0.0
+
+The first release.
+
+- **Explore:** a map of your home folder, with a line about what well-known folders are for.
+- **Smart:** suggestions with a reason for each, sorted by how sure the app is.
+- **Junk:** the usual places for leftovers, with Docker in four steps and unused Android versions one by one.
+- **Apps** and **Big files:** what takes the most space and when you last used it.
+- Every item has a preview, and everything you choose goes to the Trash.
+
+Which file to download: `Mac-Storage-arm64.zip` for Apple silicon (M1 and later), `Mac-Storage-x86_64.zip` for Intel. It needs macOS 13 or later. macOS blocks the app the first time you open it. The README says how to allow it.

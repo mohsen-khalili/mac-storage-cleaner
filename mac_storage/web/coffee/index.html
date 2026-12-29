@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="referrer" content="no-referrer">
+<title>Buy me a coffee</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <svg class="cup" viewBox="0 0 200 150" aria-hidden="true">
+    <defs><clipPath id="in"><path d="M30 34 H142 L134 118 Q132 134 116 134 H56 Q40 134 38 118 Z"/></clipPath></defs>
+    <path class="handle" d="M140 54 Q178 50 174 80 Q170 108 135 104"/>
+    <g clip-path="url(#in)">
+      <rect class="empty" x="28" y="30" width="118" height="108"/>
+      <path class="a" d="M28 52 C62 46 104 58 146 50 V140 H28 Z"/>
+      <path class="b" d="M28 78 C60 86 108 70 146 80 V140 H28 Z"/>
+      <path class="c" d="M28 104 C66 98 100 112 146 102 V140 H28 Z"/>
+    </g>
+  </svg>
+
+  <h1>Buy me a coffee</h1>
+  <p class="soft">If Mac Storage helped you, you can chip in the price of a coffee. It goes straight to my own wallet, with no site in between.</p>
+
+  <section class="pay">
+    <img src="qr.svg" width="190" height="190" alt="QR code of the address">
+    <div>
+      <p class="coin">USDT <span>BNB Smart Chain (BEP20)</span></p>
+      <code id="address">0x42293AC9e011D08de31ADDCdaAed860E1036b68E</code>
+      <button id="copy" type="button">Copy address</button>
+    </div>
+  </section>
+
+  <p class="care">Send only USDT, and only on BNB Smart Chain (BEP20). Money sent as another coin or on another network may be lost, and a transfer can't be undone.</p>
+</main>
+<script src="page.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mac-storage"
+description = "See what fills your Mac, and clean it up without deleting anything"
+readme = "README.md"
+requires-python = ">=3.9"
+dynamic = ["version"]
+classifiers = ["Environment :: MacOS X", "Operating System :: MacOS :: MacOS X", "Programming Language :: Python :: 3"]
+
+[project.scripts]
+mac-storage = "mac_storage.__main__:main"
+
+[tool.setuptools]
+packages = ["mac_storage"]
+
+[tool.setuptools.package-data]
+mac_storage = ["web/*", "web/coffee/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "mac_storage.__version__" }

@@ -1,0 +1,60 @@
+# Builds the Mac app for both kinds of Mac. Start it from the Actions page with "Run workflow".
+# Tick "publish" to also put the files on the Releases page, under the version in mac_storage/__init__.py.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish it on the Releases page
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-15, macos-15-intel]   # Apple silicon and Intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m unittest
+      - run: ./packaging/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-storage-${{ matrix.os }}
+          path: dist/Mac-Storage-*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect the files and the notes
+        run: |
+          version=$(python3 -c "from mac_storage import __version__; print(__version__)")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          awk -v v="## $version" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh run download "$GITHUB_RUN_ID" --repo "$REPO" --dir built
+          mkdir files && mv built/*/Mac-Storage-* files/
+          (cd files && sha256sum --check *.sha256 && ls -l)
+          cat notes.md
+      - name: Publish
+        if: inputs.publish
+        run: >
+          gh release create "v$VERSION" files/* --repo "$REPO" --target "$GITHUB_SHA"
+          --title "Mac Storage $VERSION" --notes-file notes.md
