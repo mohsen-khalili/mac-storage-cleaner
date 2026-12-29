@@ -342,9 +342,13 @@ class TheServer(OnDemoHome):
         self.assertIn("error", json.loads(self.ask("/api/explore?path=" + cfg.home + "/../../..")[1]))
         self.assertTrue(json.loads(self.ask("/api/explore?path=" + cfg.home)[1])["items"])
 
+    def test_the_licence_opens(self):
+        self.assertIn("/licence.txt", json.loads(self.ask("/api/start")[1])["pages"])
+        self.assertIn("GNU GENERAL PUBLIC LICENSE", self.ask("/licence.txt", token="")[1])
+
     def test_no_coffee_link_without_an_address(self):
         made = os.path.exists(os.path.join(os.path.dirname(measure.__file__), "web", "coffee", "index.html"))
-        self.assertEqual(json.loads(self.ask("/api/start")[1])["coffee"], made)
+        self.assertEqual(json.loads(self.ask("/api/start")[1])["pages"].count("/coffee/index.html"), made)
         self.assertEqual(self.ask("/coffee/index.html", token="")[0], 200 if made else 403)
 
     def test_strange_input(self):

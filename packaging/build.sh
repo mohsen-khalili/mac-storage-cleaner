@@ -13,6 +13,11 @@ build/tools/bin/pyinstaller --noconfirm --clean --workpath build/work --distpath
 "dist/Mac Storage.app/Contents/MacOS/Mac Storage" --check
 
 name="Mac-Storage-$(uname -m).zip"
-ditto -c -k --keepParent "dist/Mac Storage.app" "dist/$name"
+folder="build/Mac Storage"
+rm -rf "$folder" && mkdir "$folder"
+ditto "dist/Mac Storage.app" "$folder/Mac Storage.app"
+cp LICENSE "$folder/LICENSE.txt"
+cp "build/Third-party notices.txt" "$folder/"
+ditto -c -k --keepParent "$folder" "dist/$name"
 (cd dist && shasum -a 256 "$name" > "$name.sha256")
 echo "Done: dist/$name"

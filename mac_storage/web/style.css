@@ -108,7 +108,7 @@ code { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var
 .find .row .path { font-size: 12px; } .find .buttons { display: flex; gap: 6px; }
 .find .foot { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 
-footer { padding: 0 var(--side) 100px; } footer a { color: var(--soft); }
+footer { padding: 0 var(--side) 100px; font-size: 12px; color: var(--soft); display: flex; flex-wrap: wrap; gap: 4px 16px; } footer a { color: inherit; } #coffee { margin-left: auto; }
 
 /* What is ticked, and the last look before a move */
 #tray { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; padding: 10px 12px 10px 20px;

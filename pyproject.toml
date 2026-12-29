@@ -1,14 +1,20 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mac-storage"
 description = "See what fills your Mac, and clean it up without deleting anything"
 readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{ name = "Mohsen Khalili" }]
 requires-python = ">=3.9"
 dynamic = ["version"]
 classifiers = ["Environment :: MacOS X", "Operating System :: MacOS :: MacOS X", "Programming Language :: Python :: 3"]
+
+[project.urls]
+Source = "https://github.com/mohsen-khalili/mac-storage"
 
 [project.scripts]
 mac-storage = "mac_storage.__main__:main"

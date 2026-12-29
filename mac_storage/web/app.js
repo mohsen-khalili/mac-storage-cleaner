@@ -438,7 +438,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
 api("/api/start").then(start => {
   home = start.home;
   $("demo").hidden = !start.demo;
-  $("coffee").hidden = !start.coffee;
+  document.querySelectorAll("footer a[hidden]").forEach(a => { a.hidden = !start.pages.includes(a.getAttribute("href")); });
   showDisk(start.disk);
   open("explore");
 }).catch(err => view.replaceChildren(el("p", { class: "note bad" }, err.message)));

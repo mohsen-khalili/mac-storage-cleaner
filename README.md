@@ -12,7 +12,7 @@ See what fills your Mac, get suggestions with a reason for each one, and clean u
 - **Nothing is deleted.** Things you choose go to the Trash, so you can put them back.
 - **You see it first.** Every suggestion has a preview that changes nothing, and you confirm the full list before a move.
 - **It stays on your Mac.** The app sends nothing to the internet. It has no account and no tracking.
-- **It costs nothing.** It covers the disk space part of what paid Mac cleaners do: a map of your disk, caches, leftovers, copies, big files and unused apps. It doesn't scan for malware or tune your Mac.
+- **It is free and open source.** It covers the disk space part of what paid Mac cleaners do: a map of your disk, caches, leftovers, copies, big files and unused apps. It doesn't scan for malware or tune your Mac.
 
 ## What it knows about developer tools
 
@@ -61,7 +61,7 @@ It looks for projects up to six folders deep in the usual places, such as `Proje
 ### The app
 
 1. Open [Releases](https://github.com/mohsen-khalili/mac-storage/releases) and download `Mac-Storage-arm64.zip` for Apple silicon (M1 and later) or `Mac-Storage-x86_64.zip` for Intel. It needs macOS 13 or later.
-2. Double-click the zip file and move **Mac Storage** to your Applications folder.
+2. Double-click the zip file, open the folder it makes and move **Mac Storage** to your Applications folder.
 3. Open it. macOS blocks it the first time, because the app isn't registered with Apple.
 4. Go to **System Settings > Privacy & Security**, scroll down to **Security** and click **Open Anyway**. The button is there for about an hour after you try to open the app.
 
@@ -170,4 +170,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for where things are. If you find a way t
 
 ## Licence
 
-Not chosen yet. Until it is, all rights are reserved. The app comes without a warranty, so keep a backup, as you should anyway.
+Copyright © 2026 Mohsen Khalili.
+
+Mac Storage is free software under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only). You may use, study, share and change it. If you pass on a copy or a changed version, it has to stay under the same licence, with its source code.
+
+It comes without any warranty, so keep a backup, as you should anyway.
+
+The Mac app also carries Python, pywebview and a few smaller libraries. Their licences are in `Third-party notices.txt`, next to the app in the zip file. The Terminal version needs only Python.

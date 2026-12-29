@@ -4,6 +4,7 @@ import os
 import secrets
 import socketserver
 import subprocess
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -17,6 +18,11 @@ PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascrip
 COFFEE = {"index.html": "text/html", "page.css": "text/css", "page.js": "text/javascript", "qr.svg": "image/svg+xml"}
 if os.path.exists(os.path.join(WEB, "coffee", "index.html")):
     PAGES.update({"/coffee/" + name: ("coffee/" + name, kind) for name, kind in COFFEE.items()})
+# The licence is in the source folder and in the Mac app. The app also has the notices of the software inside it.
+ROOT = os.path.dirname(os.path.dirname(WEB))
+if getattr(sys, "frozen", False) or os.path.exists(os.path.join(ROOT, "pyproject.toml")):
+    PAGES.update({page: (os.path.join(ROOT, name), "text/plain") for page, name in
+                  (("/licence.txt", "LICENSE"), ("/notices.txt", "Third-party notices.txt")) if os.path.exists(os.path.join(ROOT, name))})
 MAX_BODY = 1024 * 1024
 
 
@@ -65,8 +71,8 @@ def ids_in(body):
 
 
 GET = {
-    "/api/start": lambda q: {"home": cfg.home, "version": __version__, "demo": cfg.demo, "coffee": "/coffee/index.html" in PAGES,
-                             "disk": measure.disk()},
+    "/api/start": lambda q: {"home": cfg.home, "version": __version__, "demo": cfg.demo, "disk": measure.disk(),
+                             "pages": sorted(PAGES)},
     "/api/explore": explore,
     "/api/apps": lambda q: measure.apps(),
     "/api/junk": junk_rows,

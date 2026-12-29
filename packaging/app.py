@@ -12,6 +12,9 @@ def check(server):
     page = server.url.split("#")[0]
     for name in ("", "app.js", "style.css"):
         assert urllib.request.urlopen(page + name, timeout=10).read()
+    for name, words in (("licence.txt", "GNU GENERAL PUBLIC LICENSE"), ("notices.txt", "pywebview")):
+        assert words in urllib.request.urlopen(page + name, timeout=10).read().decode()
+    print("The licence and the notices are in the app.")
     try:
         coffee = urllib.request.urlopen(page + "coffee/index.html", timeout=10).read().decode()
         print("Coffee address in the app:", re.search(r'id="address"[^>]*>([^<]*)<', coffee).group(1))
