@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes "dist/Mac Storage.app", which runs without Terminal or Python. Run it on a Mac:
+# Makes "dist/Mac Storage Cleaner.app", which runs without Terminal or Python. Run it on a Mac:
 #   ./packaging/build.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -8,14 +8,14 @@ cd "$(dirname "$0")/.."
 
 python3 -m venv build/tools
 build/tools/bin/pip install --quiet -r packaging/requirements.txt
-build/tools/bin/pyinstaller --noconfirm --clean --workpath build/work --distpath dist packaging/mac-storage.spec
+build/tools/bin/pyinstaller --noconfirm --clean --workpath build/work --distpath dist packaging/mac-storage-cleaner.spec
 
-"dist/Mac Storage.app/Contents/MacOS/Mac Storage" --check
+"dist/Mac Storage Cleaner.app/Contents/MacOS/Mac Storage Cleaner" --check
 
-name="Mac-Storage-$(uname -m).zip"
-folder="build/Mac Storage"
+name="Mac-Storage-Cleaner-$(uname -m).zip"
+folder="build/Mac Storage Cleaner"
 rm -rf "$folder" && mkdir "$folder"
-ditto "dist/Mac Storage.app" "$folder/Mac Storage.app"
+ditto "dist/Mac Storage Cleaner.app" "$folder/Mac Storage Cleaner.app"
 cp LICENSE "$folder/LICENSE.txt"
 cp "build/Third-party notices.txt" "$folder/"
 ditto -c -k --keepParent "$folder" "dist/$name"

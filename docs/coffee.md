@@ -1,6 +1,6 @@
 # Buy me a coffee
 
-If Mac Storage helped you, you can chip in the price of a coffee. It goes straight to my own wallet, with no site in between.
+If Mac Storage Cleaner helped you, you can chip in the price of a coffee. It goes straight to my own wallet, with no site in between.
 
 ```
 0x42293AC9e011D08de31ADDCdaAed860E1036b68E

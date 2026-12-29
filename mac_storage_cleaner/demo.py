@@ -246,7 +246,7 @@ def docker_answer(line):
 
 def use():
     """Points the whole app at a new made-up home, which goes away when the app quits."""
-    place = tempfile.mkdtemp(prefix="mac-storage-demo-")
+    place = tempfile.mkdtemp(prefix="mac-storage-cleaner-demo-")
     atexit.register(shutil.rmtree, place, True)
     base = os.path.join(os.path.realpath(place), "Users", "sam")
     os.makedirs(base)

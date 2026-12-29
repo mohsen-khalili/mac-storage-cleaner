@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mac-storage"
-description = "See what fills your Mac, and clean it up without deleting anything"
+name = "mac-storage-cleaner"
+description = "The developer-friendly way to free up disk space"
 readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
@@ -14,16 +14,16 @@ dynamic = ["version"]
 classifiers = ["Environment :: MacOS X", "Operating System :: MacOS :: MacOS X", "Programming Language :: Python :: 3"]
 
 [project.urls]
-Source = "https://github.com/mohsen-khalili/mac-storage"
+Source = "https://github.com/mohsen-khalili/mac-storage-cleaner"
 
 [project.scripts]
-mac-storage = "mac_storage.__main__:main"
+mac-storage-cleaner = "mac_storage_cleaner.__main__:main"
 
 [tool.setuptools]
-packages = ["mac_storage"]
+packages = ["mac_storage_cleaner"]
 
 [tool.setuptools.package-data]
-mac_storage = ["web/*", "web/coffee/*"]
+mac_storage_cleaner = ["web/*", "web/coffee/*"]
 
 [tool.setuptools.dynamic]
-version = { attr = "mac_storage.__version__" }
+version = { attr = "mac_storage_cleaner.__version__" }

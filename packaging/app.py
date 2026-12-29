@@ -4,7 +4,7 @@ import sys
 import urllib.error
 import urllib.request
 
-from mac_storage.server import Server
+from mac_storage_cleaner.server import Server
 
 
 def check(server):
@@ -26,13 +26,13 @@ def check(server):
 
 def main():
     if "--demo" in sys.argv:
-        from mac_storage import demo
+        from mac_storage_cleaner import demo
         demo.use()
     server = Server().in_background()
     if "--check" in sys.argv:
         return check(server)
     import webview
-    webview.create_window("Mac Storage", server.url, width=1200, height=820, min_size=(720, 520), text_select=True)
+    webview.create_window("Mac Storage Cleaner", server.url, width=1200, height=820, min_size=(720, 520), text_select=True)
     webview.start()
 
 

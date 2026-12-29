@@ -28,5 +28,5 @@ jobs:
         if: runner.os == 'macOS'
         continue-on-error: true   # the test machine may not let a script control Finder
         env:
-          MAC_STORAGE_REAL_TRASH: "1"
+          MAC_STORAGE_CLEANER_REAL_TRASH: "1"
         run: python -m unittest tests.test_real_mac -v

@@ -15,17 +15,17 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE = os.path.join(ROOT, "packaging", "coffee")
-IN_APP = os.path.join(ROOT, "mac_storage", "web", "coffee")
+IN_APP = os.path.join(ROOT, "mac_storage_cleaner", "web", "coffee")
 ON_GITHUB = os.path.join(ROOT, "docs", "coffee.md")
 QR_ON_GITHUB = os.path.join(ROOT, "docs", "coffee-qr.svg")
 FUNDING = os.path.join(ROOT, ".github", "FUNDING.yml")
-LINK = "https://github.com/mohsen-khalili/mac-storage/blob/main/docs/coffee.md"
+LINK = "https://github.com/mohsen-khalili/mac-storage-cleaner/blob/main/docs/coffee.md"
 START, END = "<!-- coffee -->", "<!-- /coffee -->"
-LINE = "If Mac Storage helped you, you can [buy me a coffee](docs/coffee.md)."
+LINE = "If Mac Storage Cleaner helped you, you can [buy me a coffee](docs/coffee.md)."
 
 GITHUB_PAGE = """# Buy me a coffee
 
-If Mac Storage helped you, you can chip in the price of a coffee. It goes straight to my own wallet, with no site in between.
+If Mac Storage Cleaner helped you, you can chip in the price of a coffee. It goes straight to my own wallet, with no site in between.
 
 ```
 {address}

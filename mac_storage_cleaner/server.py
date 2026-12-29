@@ -111,7 +111,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version, sys_version = "MacStorage", ""
+    server_version, sys_version = "MacStorageCleaner", ""
 
     def log_message(self, *args):
         pass
@@ -155,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def refuse(self):
-        self.json(403, {"error": "Open Mac Storage again from the app or the Terminal."})
+        self.json(403, {"error": "Open Mac Storage Cleaner again from the app or the Terminal."})
 
     def json(self, code, data):
         self.reply(code, json.dumps(data).encode(), "application/json")

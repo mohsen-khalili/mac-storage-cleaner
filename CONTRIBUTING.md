@@ -6,14 +6,14 @@ Bug reports and ideas are welcome as issues. Please don't send code for now: the
 
 | File | What it does |
 |---|---|
-| `mac_storage/trash.py` | Offers, the rules for what may move, and the move itself |
-| `mac_storage/smart.py` | The checks behind the Smart tab |
-| `mac_storage/junk.py` | The list of well-known places |
-| `mac_storage/projects.py`, `android.py`, `docker.py` | What each of them knows about its tool |
-| `mac_storage/preview.py` | The dry run |
-| `mac_storage/measure.py`, `folders.py` | Sizes and dates, and the one-line explanations in Explore |
-| `mac_storage/server.py`, `web/` | The local server and the page |
-| `mac_storage/demo.py` | The made-up Mac for `--demo`, the tests and the pictures |
+| `mac_storage_cleaner/trash.py` | Offers, the rules for what may move, and the move itself |
+| `mac_storage_cleaner/smart.py` | The checks behind the Smart tab |
+| `mac_storage_cleaner/junk.py` | The list of well-known places |
+| `mac_storage_cleaner/projects.py`, `android.py`, `docker.py` | What each of them knows about its tool |
+| `mac_storage_cleaner/preview.py` | The dry run |
+| `mac_storage_cleaner/measure.py`, `folders.py` | Sizes and dates, and the one-line explanations in Explore |
+| `mac_storage_cleaner/server.py`, `web/` | The local server and the page |
+| `mac_storage_cleaner/demo.py` | The made-up Mac for `--demo`, the tests and the pictures |
 | `packaging/` | The Mac app, its icon, the licences of what it carries, and the page for small thanks |
 
 ## Rules that keep people's files safe
@@ -31,4 +31,4 @@ Write a function in `smart.py` that takes `ctx` and returns a list of `finding(.
 
 ## Release
 
-Change the version in `mac_storage/__init__.py` and say what is new in `CHANGELOG.md`. Then open **Actions > Release > Run workflow** and tick the publish box. GitHub builds the app for both kinds of Mac and puts it on the Releases page.
+Change the version in `mac_storage_cleaner/__init__.py` and say what is new in `CHANGELOG.md`. Then open **Actions > Release > Run workflow** and tick the publish box. GitHub builds the app for both kinds of Mac and puts it on the Releases page.

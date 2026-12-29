@@ -1,8 +1,10 @@
 <img src="docs/icon.png" width="96" alt="">
 
-# Mac Storage
+# Mac Storage Cleaner
 
-See what fills your Mac, get suggestions with a reason for each one, and clean up without deleting anything. Made with developers in mind, and useful to everyone.
+**The developer-friendly way to free up disk space**
+
+See what fills your Mac, get suggestions with a reason for each one, and clean up without deleting anything. It is made with developers in mind and useful to everyone.
 
 ![The Smart tab, with layers for each suggestion on the left and the reasons on the right](docs/smart.png)
 
@@ -16,7 +18,7 @@ See what fills your Mac, get suggestions with a reason for each one, and clean u
 
 ## What it knows about developer tools
 
-Developer tools leave a lot behind, in places that are hard to find and hard to judge. Mac Storage looks at your projects and tools to tell what is still in use.
+Developer tools leave a lot behind, in places that are hard to find and hard to judge. Mac Storage Cleaner looks at your projects and tools to tell what is still in use.
 
 ### What it can move to the Trash for you
 
@@ -60,8 +62,8 @@ It looks for projects up to six folders deep in the usual places, such as `Proje
 
 ### The app
 
-1. Open [Releases](https://github.com/mohsen-khalili/mac-storage/releases) and download `Mac-Storage-arm64.zip` for Apple silicon (M1 and later) or `Mac-Storage-x86_64.zip` for Intel. It needs macOS 13 or later.
-2. Double-click the zip file, open the folder it makes and move **Mac Storage** to your Applications folder.
+1. Open [Releases](https://github.com/mohsen-khalili/mac-storage-cleaner/releases) and download `Mac-Storage-Cleaner-arm64.zip` for Apple silicon (M1 and later) or `Mac-Storage-Cleaner-x86_64.zip` for Intel. It needs macOS 13 or later.
+2. Double-click the zip file, open the folder it makes and move **Mac Storage Cleaner** to your Applications folder.
 3. Open it. macOS blocks it the first time, because the app isn't registered with Apple.
 4. Go to **System Settings > Privacy & Security**, scroll down to **Security** and click **Open Anyway**. The button is there for about an hour after you try to open the app.
 
@@ -70,9 +72,9 @@ If you would rather not allow that, read the code and use the Terminal version i
 ### From Terminal
 
 ```
-git clone https://github.com/mohsen-khalili/mac-storage.git
-cd mac-storage
-python3 -m mac_storage
+git clone https://github.com/mohsen-khalili/mac-storage-cleaner.git
+cd mac-storage-cleaner
+python3 -m mac_storage_cleaner
 ```
 
 Your browser opens with the app. Press Ctrl+C in Terminal to quit.
@@ -82,7 +84,7 @@ You need Python 3.9 or later. If your Mac doesn't have `git` or `python3` yet, m
 ### Try it on made-up files
 
 ```
-python3 -m mac_storage --demo
+python3 -m mac_storage_cleaner --demo
 ```
 
 This builds a small pretend home folder and its own Trash, so you can click everything.
@@ -155,14 +157,14 @@ These are good guesses, not facts. Read the reason before you tick something.
 - To uninstall, move the app or the folder to the Trash. It keeps no settings and no history.
 
 <!-- coffee -->
-If Mac Storage helped you, you can [buy me a coffee](docs/coffee.md).
+If Mac Storage Cleaner helped you, you can [buy me a coffee](docs/coffee.md).
 <!-- /coffee -->
 
 ## Work on the code
 
 ```
 python3 -m unittest                 # tests, on made-up files
-python3 -m mac_storage --demo       # look around
+python3 -m mac_storage_cleaner --demo       # look around
 ./packaging/build.sh                # build the Mac app, on a Mac
 ```
 
@@ -172,8 +174,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for where things are. If you find a way t
 
 Copyright © 2026 Mohsen Khalili.
 
-Mac Storage is free software under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only). You may use, study, share and change it. If you pass on a copy or a changed version, it has to stay under the same licence, with its source code.
+Mac Storage Cleaner is free software under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only). You may use, study, share and change it. If you pass on a copy or a changed version, it has to stay under the same licence, with its source code.
 
 It comes without any warranty, so keep a backup, as you should anyway.
 
 The Mac app also carries Python, pywebview and a few smaller libraries. Their licences are in `Third-party notices.txt`, next to the app in the zip file. The Terminal version needs only Python.
+
+Mac is a trademark of Apple Inc. This project is not affiliated with Apple.

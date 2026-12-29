@@ -9,9 +9,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-from mac_storage import android, demo, docker, folders, junk, measure, preview, projects, shell, smart, trash
-from mac_storage.config import cfg
-from mac_storage.server import Server
+from mac_storage_cleaner import android, demo, docker, folders, junk, measure, preview, projects, shell, smart, trash
+from mac_storage_cleaner.config import cfg
+from mac_storage_cleaner.server import Server
 
 DAY = 86400
 

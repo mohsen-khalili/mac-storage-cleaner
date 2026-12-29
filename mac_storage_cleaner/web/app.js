@@ -32,7 +32,7 @@ async function api(path, body) {
   try {
     answer = await fetch(path, options);
   } catch {
-    throw new Error("Mac Storage is not running any more. Open it again.");
+    throw new Error("Mac Storage Cleaner is not running any more. Open it again.");
   }
   const data = await answer.json();
   if (!answer.ok) throw new Error(data.error || "Something went wrong.");

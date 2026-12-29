@@ -12,7 +12,7 @@ SAME_AS = {name: "pyobjc-framework-Cocoa" for name in
            ("pyobjc-core", "pyobjc-framework-Security", "pyobjc-framework-UniformTypeIdentifiers")}
 OWN_FILES = {"proxy_tools": "proxy_tools.txt"}
 PYTHON_LIBRARIES = ("libssl", "libcrypto", "libsqlite3", "libffi", "liblzma", "libz", "libexpat", "libmpdec")
-INTRO = """Mac Storage is free software under the GNU General Public License, version 3. See LICENSE.
+INTRO = """Mac Storage Cleaner is free software under the GNU General Public License, version 3. See LICENSE.
 
 The Mac app also carries the software below. Each part keeps its own licence, and all of them fit with the GPL.
 """
