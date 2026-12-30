@@ -1,5 +1,11 @@
 # Changes
 
+## 1.0.1
+
+- **Buy me a coffee** now opens the Buy Me a Coffee site in your browser. The app itself still sends nothing to the internet.
+
+Which file to download: `Mac-Storage-Cleaner-arm64.zip` for Apple silicon (M1 and later), `Mac-Storage-Cleaner-x86_64.zip` for Intel. It needs macOS 13 or later. macOS blocks the app the first time you open it. The README says how to allow it.
+
 ## 1.0.0
 
 The first release.

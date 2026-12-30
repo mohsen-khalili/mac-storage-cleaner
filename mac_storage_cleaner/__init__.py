@@ -4,4 +4,4 @@ Copyright (C) 2026 Mohsen Khalili. Free software under the GNU General Public Li
 warranty. See the LICENSE file.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
