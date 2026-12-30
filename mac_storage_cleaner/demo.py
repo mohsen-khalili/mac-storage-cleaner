@@ -182,6 +182,10 @@ def build(base):
     h.file("Desktop/Screenshot 2026-05-11 at 09.30.02.png", 0.01 * GB, 150)
     h.file("Movies/Garden timelapse raw.mov", 18.5 * GB, 410)
     photo_library(h)
+    h.file("Pictures/Camera/DSC_0412.NEF", 0.09 * GB, 260)
+    h.file("Pictures/Camera/DSC_0413.NEF", 0.08 * GB, 260)
+    h.file("Pictures/Panorama of the bay.tiff", 0.31 * GB, 500)
+    h.file("Desktop/Poster final.psd", 0.24 * GB, 35)
     h.file("Music/Demos/take-7.wav", 0.8 * GB, 45)
 
     # Library

@@ -9,7 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, folders, junk, measure, photos, preview, smart, trash
+from . import __version__, folders, junk, measure, media, photos, preview, smart, trash
 from .config import cfg
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -78,6 +78,8 @@ GET = {
     "/api/apps": lambda q: measure.apps(),
     "/api/junk": junk_rows,
     "/api/photos": photos_report,
+    "/api/media": lambda q: media.files(),
+    "/api/picture": lambda q: {"image": media.picture(q.get("id", [""])[0], "big" in q)},
     "/api/big": lambda q: measure.big_files(),
     "/api/smart": lambda q: smart.status(),
     "/api/preview": lambda q: preview.show(q.get("key", [""])[0]),
@@ -87,6 +89,7 @@ POST = {
     "/api/plan": lambda body: trash.plan(ids_in(body)),
     "/api/trash": move,
     "/api/reveal": reveal,
+    "/api/show": lambda body: {"problem": photos.show(body.get("id"))},
 }
 
 

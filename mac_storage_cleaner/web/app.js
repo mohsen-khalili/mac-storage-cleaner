@@ -408,19 +408,90 @@ async function big(show) {
     el("span", { class: "soft" }, `in ${plural(rows.length, "file")} over 500 MB. Red means nobody opened it for six months.`)),
   el("table", {}, el("tr", {}, el("th", { class: "num" }, "Size"), el("th", {}, "File"), el("th", {}, "Last used"), el("th", {})),
     rows.map(r => el("tr", {}, el("td", { class: "num" }, size(r.kb)), el("td", {}, r.name, el("div", { class: "path" }, short(r.path))),
-      el("td", { class: r.old ? "old" : null }, r.days === 0 ? "today" : plural(r.days, "day") + " ago"), el("td", {}, /\.photoslibrary\//i.test(r.path) ? el("button", { class: "quiet", onclick: () => open("photos") }, "Photos tab") : finderButton(r.path))))));
+      el("td", { class: r.old ? "old" : null }, r.days === 0 ? "today" : plural(r.days, "day") + " ago"), el("td", {}, /\.photoslibrary\//i.test(r.path) ? el("button", { class: "quiet", onclick: () => open("photos", "library") }, "See in Photos and videos") : finderButton(r.path))))));
 }
 
 /* ---------------------------------------------------------------- Photos */
 
-async function photos(show) {
+const pictureMemory = new Map(); // id -> data: address
+let mediaKind = "all";
+
+// Asks for a picture only when its place comes into view, so a long list stays quick.
+const inView = new IntersectionObserver(entries => entries.filter(e => e.isIntersecting).forEach(e => {
+  inView.unobserve(e.target);
+  e.target.load();
+}), { rootMargin: "200px" });
+
+function thumb(id, name) {
+  const box = el("button", { class: "thumb", "aria-label": `Look at ${name}`, onclick: () => lookAt(id, name) }, name.split(".").pop().slice(0, 4).toUpperCase());
+  const put = image => box.replaceChildren(el("img", { src: image, alt: "" }));
+  if (pictureMemory.has(id)) put(pictureMemory.get(id));
+  else {
+    box.load = async () => {
+      try {
+        const { image } = await api("/api/picture?id=" + encodeURIComponent(id));
+        if (image) { pictureMemory.set(id, image); put(image); }
+      } catch { /* the letters stay */ }
+    };
+    inView.observe(box);
+  }
+  return box;
+}
+
+async function lookAt(id, name) {
+  const box = $("dialog"), place = el("div", { class: "look" }, "Opening…");
+  box.replaceChildren(el("h2", {}, name), place, el("div", { class: "foot" }, closeButton("Close")));
+  if (!box.open) box.showModal();
+  try {
+    const { image } = await api("/api/picture?big=1&id=" + encodeURIComponent(id));
+    place.replaceChildren(image ? el("img", { src: image, alt: name }) : "macOS can't make a picture of this file.");
+  } catch (err) {
+    place.replaceChildren(err.message);
+  }
+}
+
+async function photos(show, part = "files") {
+  const tab = (id, text) => el("button", { class: "quiet", "aria-pressed": String(part === id), onclick: () => open("photos", id) }, text);
+  const parts = el("div", { class: "top" }, tab("files", "Files on this Mac"), tab("library", "In the Photos app"));
+  await (part === "library" ? libraryPart : filesPart)((...nodes) => show(parts, ...nodes));
+}
+
+async function filesPart(show) {
+  show(waiting("Looking for photos and videos in your folders. This can take a few minutes."));
+  const found = await api("/api/media");
+  if (!found.items.length) {
+    return show(el("p", { class: "soft" }, "No photos or videos over 1 MB in your folders. Yours may all be in the Photos app."));
+  }
+  const draw = () => {
+    const rows = found.items.filter(i => mediaKind === "all" || i.kind === mediaKind), few = 100;
+    const lines = rows.map(mediaRow);
+    lines.slice(few).forEach(r => { r.hidden = true; });
+    const more = el("button", { class: "quiet", onclick: () => { lines.forEach(r => { r.hidden = false; }); more.remove(); } }, `Show ${rows.length - few} more`);
+    const filter = (id, text) => el("button", { class: "quiet", "aria-pressed": String(mediaKind === id), onclick: () => { mediaKind = id; draw(); } }, text);
+    show(
+      el("div", { class: "top" }, el("span", { class: "total" }, size(found.kb)),
+        el("span", { class: "soft" }, `in ${plural(found.count, "photo and video file")} over 1 MB`), el("span", { class: "grow" }),
+        filter("all", "All"), filter("photo", "Photos"), filter("video", "Videos")),
+      el("p", { class: "soft" }, "Tick what you don't want and move it to the Trash. If Desktop and Documents are in iCloud, it also goes from your other devices. " +
+        "Files in code projects and in the libraries of apps are left out."),
+      el("table", { class: "media" }, lines), rows.length > few ? el("p", {}, more) : null,
+      found.count > found.items.length ? el("p", { class: "soft" }, `${found.count - found.items.length} smaller ones not shown.`) : null);
+  };
+  draw();
+}
+
+function mediaRow(i) {
+  const name = nameOf(i.path);
+  return el("tr", {}, el("td", {}, tickBox(i, name)), el("td", {}, thumb(i.id, name)), el("td", { class: "num" }, size(i.kb)),
+    el("td", {}, name, el("div", { class: "path" }, short(i.path))), el("td", { class: "soft" }, i.date), el("td", {}, finderButton(i.path)));
+}
+
+async function libraryPart(show) {
   show(waiting("Looking through your Photos library. A big one can take a few minutes."));
   const { libraries } = await api("/api/photos");
-  if (!libraries.length) {
-    return show(el("div", { class: "intro" }, el("h2", {}, "No Photos library here"), el("p", {}, "There is none in your home folder.")));
-  }
+  if (!libraries.length) return show(el("p", { class: "soft" }, "There is no Photos library in your home folder."));
   show(
-    el("div", { class: "note" }, "This tab only looks. Delete photos in Photos itself, because moving files out of the library by hand breaks it. ",
+    el("div", { class: "note" }, "Delete these in Photos itself, because moving files out of the library by hand breaks it. ",
       el("b", {}, "With iCloud Photos, what you delete also goes from your other devices.")),
     libraries.map(photoLibrary),
     el("section", { class: "find" }, el("h3", {}, "More ways to save space"), el("ul", { class: "tips" },
@@ -442,11 +513,28 @@ function photoLibrary(lib) {
 }
 
 function photoGroup(g) {
+  const few = 10, rows = g.items.map(i => photoRow(i, g.id !== "deleted"));
+  rows.slice(few).forEach(r => { r.hidden = true; });
+  const more = el("button", { class: "quiet", onclick: () => { rows.forEach(r => { r.hidden = false; }); more.remove(); } }, `Show ${rows.length - few} more`);
   return el("section", { class: "find" },
     el("h3", {}, `${g.title} (${g.count})`, el("span", { class: "num" }, size(g.kb))), el("p", {}, g.why), el("p", {}, g.how),
-    el("table", {}, g.items.map(i => el("tr", {}, el("td", { class: "num" }, size(i.kb)), el("td", {}, i.name),
-      el("td", { class: "soft" }, i.date), el("td", {}, copyButton(i.name))))),
-    g.count > g.items.length ? el("p", {}, `${g.count - g.items.length} more in Photos.`) : null);
+    el("table", { class: "media" }, rows), rows.length > few ? el("p", {}, more) : null,
+    g.count > g.items.length ? el("p", {}, `${g.count - g.items.length} not listed here.`) : null);
+}
+
+function photoRow(i, canShow) {
+  const problem = el("div", { class: "path", role: "status" });
+  const showIt = async () => {
+    problem.textContent = "Opening Photos…";
+    try {
+      problem.textContent = (await api("/api/show", { id: i.id })).problem || "";
+    } catch (err) {
+      problem.textContent = err.message;
+    }
+  };
+  return el("tr", {}, el("td", {}, thumb(i.id, i.name)), el("td", { class: "num" }, size(i.kb)), el("td", {}, i.name, problem),
+    el("td", { class: "soft" }, i.date), el("td", {}, el("div", { class: "buttons" },
+      canShow ? el("button", { class: "quiet", onclick: showIt }, "Show in Photos") : null, copyButton(i.name))));
 }
 
 /* ---------------------------------------------------------------- tabs */

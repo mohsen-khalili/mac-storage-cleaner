@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from mac_storage_cleaner import android, demo, docker, folders, junk, measure, photos, preview, projects, shell, smart, trash
+from mac_storage_cleaner import android, demo, docker, folders, junk, measure, media, photos, preview, projects, shell, smart, trash
 from mac_storage_cleaner.config import cfg
 from mac_storage_cleaner.server import Server
 
@@ -318,7 +318,7 @@ class Photos(OnDemoHome):
     def test_what_takes_space(self):
         lib = self.look()
         self.assertNotIn("error", lib)
-        self.assertEqual(self.names(lib), {"deleted": ["IMG_1180.MOV", "IMG_4102.HEIC"], "videos": ["IMG_2041.MOV", "IMG_3377.MOV"],
+        self.assertEqual(self.names(lib), {"deleted": ["IMG_1180.MOV", "IMG_4102.HEIC"], "videos": ["IMG_2041.MOV", "IMG_3377.MOV"], "pictures": ["IMG_3001.HEIC"],
                                            "recordings": ["RPReplay_Final.MP4"], "screenshots": ["IMG_3920.PNG"]})
         self.assertEqual(lib["away"], 1)  # the picture from a shared album was never here
         self.assertEqual(sum(p["kb"] for p in lib["parts"]), lib["kb"])
@@ -333,7 +333,18 @@ class Photos(OnDemoHome):
 
     def test_a_live_photo_counts_with_its_video(self):
         kb = photos.sizes_on_disk(cfg.path(self.LIBRARY, "originals"))
-        self.assertGreaterEqual(kb["80000000-DE30-4000-8000-000000000008"], 1024 * 1024)  # two files of 0.5 GB
+        total, path = kb["80000000-DE30-4000-8000-000000000008"]
+        self.assertGreaterEqual(total, 1024 * 1024)  # two files of 0.5 GB
+        self.assertTrue(path.endswith(".heic"))
+
+    def test_photos_is_asked_to_show_an_item_from_the_list_only(self):
+        item = next(g for g in self.look()["groups"] if g["id"] == "videos")["items"][0]
+        with mock.patch.object(cfg, "demo", False), mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stderr="")) as run:
+            self.assertIsNone(photos.show(item["id"]))
+            self.assertEqual(run.call_args[0][0][-1], "10000000-DE30-4000-8000-000000000001/L0/001")
+            run.reset_mock()
+            self.assertIsNotNone(photos.show("photo-unknown"))
+            run.assert_not_called()
 
     def test_changes_photos_has_not_merged_yet_are_seen_and_left_alone(self):
         folder = cfg.path(self.LIBRARY, "database")
@@ -368,6 +379,49 @@ class Photos(OnDemoHome):
             self.assertIn("Photos library", trash.why_not(cfg.path(rel)), rel)
             self.assertFalse(trash.move([trash.offer(cfg.path(rel))])[0]["ok"])
             self.assertTrue(self.exists(rel))
+
+
+class Media(OnDemoHome):
+    def listed(self):
+        return {cfg.short(i["path"])[2:]: i for i in media.files()["items"]}
+
+    def test_photos_and_videos_in_folders(self):
+        found = self.listed()
+        self.assertEqual(list(found)[0], "Movies/Garden timelapse raw.mov")  # the biggest
+        self.assertEqual(found["Pictures/Camera/DSC_0412.NEF"]["kind"], "photo")
+        self.assertFalse([p for p in found if ".photoslibrary" in p])
+
+    def test_what_is_left_out(self):
+        for rel in ("Projects/recipe-box/hero.png", "Library/Application Support/x/a.mov", ".hidden/a.mov", "Movies/Film.imovielibrary/a.mov"):
+            os.makedirs(os.path.dirname(cfg.path(rel)), exist_ok=True)
+            with open(cfg.path(rel), "wb") as f:
+                f.write(b"x" * 100000)
+            self.assertNotIn(rel, self.listed())
+
+    def test_dotfiles_kept_in_git_do_not_hide_everything(self):
+        os.makedirs(cfg.path(".git"))
+        self.assertIn("Pictures/Camera/DSC_0412.NEF", self.listed())
+
+    def test_a_chosen_video_goes_to_the_trash(self):
+        self.assertTrue(trash.move([self.listed()["Movies/Garden timelapse raw.mov"]["id"]])[0]["ok"])
+        self.assertTrue(self.exists(".Trash/Garden timelapse raw.mov"))
+        self.assertNotIn("Movies/Garden timelapse raw.mov", self.listed())
+
+    def test_pictures_come_from_quick_look_and_only_for_listed_media(self):
+        asked = []
+
+        def quick_look(args):
+            asked.append(args[-1])
+            with open(os.path.join(args[args.index("-o") + 1], "x.png"), "wb") as f:
+                f.write(b"png")
+            return shell.Result(True, "")
+        item = self.listed()["Pictures/Camera/DSC_0412.NEF"]
+        other = trash.offer(cfg.path("Downloads/fonts-and-textures.zip"))
+        with mock.patch.object(shell, "fake", quick_look):
+            self.assertEqual(media.picture(item["id"]), "data:image/png;base64,cG5n")
+            self.assertIsNone(media.picture(cfg.path("Pictures/Camera/DSC_0413.NEF")))
+            self.assertIsNone(media.picture(other))
+        self.assertEqual(asked, [item["path"]])
 
 
 class TheServer(OnDemoHome):

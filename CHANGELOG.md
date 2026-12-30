@@ -2,7 +2,8 @@
 
 ## Not released yet
 
-- **Photos:** a new tab that shows what fills your Photos library and where in Photos to free space.
+- **Photos and videos:** a new tab that lists the photos and videos in your folders, biggest first and with a picture of each, so you can move the ones you don't want to the Trash.
+- The same tab shows what fills your Photos library, and opens a big photo or video in Photos so you can delete it there.
 - Nothing inside a Photos library can be moved to the Trash, whatever suggests it.
 
 ## 1.0.1

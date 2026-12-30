@@ -36,7 +36,7 @@ ABOUT = {
 
 
 PHOTOS = ("A Photos library, with your pictures and Photos' own records of them. Don't change anything in here by hand. "
-          "The Photos tab shows what takes the space and where in Photos to remove it.")
+          "The Photos and videos tab shows what takes the space and where in Photos to remove it.")
 
 
 def about(path):

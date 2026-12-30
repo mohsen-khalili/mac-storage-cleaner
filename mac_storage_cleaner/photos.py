@@ -1,12 +1,14 @@
-"""The Photos tab: what fills a Photos library, and where in Photos to remove it. Only looks.
+"""The Photos app's library: what fills it, and where in Photos to remove it. Only looks.
 
 Photos keeps its own records of every file in the library, so moving one by hand would break it. trash.why_not
 refuses everything in a library, and this tab makes no offers. The database is read from a private copy, because
 Photos often has the real one open. Items in the Hidden album are never listed by name.
 """
+import hashlib
 import os
 import shutil
 import sqlite3
+import subprocess
 import tempfile
 
 from . import shell
@@ -15,10 +17,11 @@ from .measure import children, date, days_since, file_kb, folder_kb, only_in_icl
 
 MB = 1024  # in KB
 EPOCH = 978307200  # Photos counts seconds from 1 January 2001
-SHOWN = 20
-BIG_VIDEO = 100 * MB
+SHOWN = 100
+BIG_VIDEO, BIG_PHOTO = 100 * MB, 10 * MB
 SCREENSHOT, SCREEN_RECORDING = 10, 103  # ZKINDSUBTYPE
 SHARED_ALBUM, ELSEWHERE = 4, 10  # ZSAVEDASSETTYPE: these never have an original in the library
+_listed = {}  # id -> (Photos' own id, path of the original)
 
 # folder in the library, label, note
 PARTS = [
@@ -27,6 +30,8 @@ PARTS = [
     ("resources/derivatives", "Previews", "Smaller copies that Photos makes to show your library quickly."),
     ("scopes", "Shared with you", "Shared albums, and pictures from Messages."),
 ]
+
+SHOW_IT = "Show in Photos opens the item there. Press Delete to remove it, and it goes to Recently Deleted."
 
 QUERY = """SELECT a.ZFILENAME, x.ZORIGINALFILENAME, a.ZDATECREATED, a.ZKIND, a.ZKINDSUBTYPE, a.ZTRASHEDSTATE, a.ZHIDDEN,
                   a.ZSAVEDASSETTYPE
@@ -122,7 +127,7 @@ def copy_file(source, target):
 
 
 def sizes_on_disk(originals):
-    """{id: KB}. A Live Photo or RAW pair is several files, such as ID.heic and ID_3.mov, and counts as one."""
+    """{id: (KB, path)}. A Live Photo or RAW pair is several files, such as ID.heic and ID_3.mov, and counts as one."""
     found = {}
     for folder in children(originals):
         try:
@@ -130,7 +135,8 @@ def sizes_on_disk(originals):
                 for e in it:
                     st = e.stat(follow_symlinks=False)
                     if e.is_file(follow_symlinks=False) and not only_in_icloud(st):
-                        found[key(e.name)] = found.get(key(e.name), 0) + file_kb(st)
+                        kb, main = found.get(key(e.name), (0, e.path))
+                        found[key(e.name)] = (kb + file_kb(st), main if "_" in e.name else e.path)
         except OSError:
             continue
     return found
@@ -143,13 +149,15 @@ def key(filename):
 # ---------------------------------------------------------------- what is worth a look
 def sort_out(assets, on_disk):
     """(groups for the page, how many items have their original only in iCloud)"""
-    deleted, videos, recordings, screenshots, away = [], [], [], [], 0
+    deleted, videos, pictures, recordings, screenshots, away = [], [], [], [], [], 0
     for filename, original, created, kind, subtype, trashed, hidden, saved in assets:
-        kb = on_disk.get(key(filename))
+        kb, path = on_disk.get(key(filename), (None, None))
         if kb is None:
             away += not trashed and saved not in (SHARED_ALBUM, ELSEWHERE)
             continue
         item = {"name": None if hidden else original or filename, "kb": kb, "date": day(created)}
+        if not hidden:
+            item["id"] = remember(key(filename), path)
         if trashed:
             deleted.append(item)
         elif hidden:
@@ -161,11 +169,14 @@ def sort_out(assets, on_disk):
                 screenshots.append(item)
         elif kind == 1 and kb >= BIG_VIDEO:
             videos.append(item)
+        elif kind == 0 and kb >= BIG_PHOTO:
+            pictures.append(item)
     groups = [
         group("deleted", "Recently Deleted", "You already deleted these. They still take space until Photos removes them, about 30 days after "
               "you deleted them.", "In Photos, open Recently Deleted in the sidebar and choose Delete All. That is for good.", deleted),
         group("videos", "Big videos", "Over 100 MB each. A few videos often take more space than thousands of photos.",
-              "Copy a name, paste it into the search field in Photos, then keep, export or delete the video.", videos),
+              SHOW_IT, videos),
+        group("pictures", "Big photos", "Over 10 MB each. Often RAW files, panoramas and Live Photos.", SHOW_IT, pictures),
         group("recordings", "Screen recordings", "Often needed only once.",
               "In Photos, open Media Types in the sidebar, then Screen Recordings.", recordings),
         group("screenshots", "Old screenshots", "More than a month old.",
@@ -178,6 +189,38 @@ def group(gid, title, why, how, items):
     items.sort(key=lambda i: -i["kb"])
     named = [i for i in items if i["name"]]
     return {"id": gid, "title": title, "why": why, "how": how, "count": len(items), "kb": sum(i["kb"] for i in items), "items": named[:SHOWN]}
+
+
+def remember(uuid, path):
+    item_id = "photo-" + hashlib.sha256(path.encode(errors="surrogateescape")).hexdigest()[:16]
+    _listed[item_id] = (uuid, path)
+    return item_id
+
+
+def path_of(item_id):
+    return _listed.get(item_id, (None, None))[1]
+
+
+SHOW_SCRIPT = ["-e", "on run argv", "-e", 'tell application "Photos"', "-e", "activate",
+               "-e", "spotlight media item id (item 1 of argv)", "-e", "end tell", "-e", "end run"]
+
+
+def show(item_id):
+    """Opens Photos at this item, where the person can delete it. Returns an error sentence, or None when it worked."""
+    uuid = _listed.get(item_id, (None, None))[0]
+    if not uuid:
+        return "This photo is no longer in the list. Look again."
+    if cfg.demo:
+        return "The demo has no real photos to show."
+    try:
+        r = subprocess.run(["osascript"] + SHOW_SCRIPT + [uuid + "/L0/001"], capture_output=True, text=True, errors="replace", timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return "Photos didn't answer. Copy the name and search for it in Photos."
+    if r.returncode == 0:
+        return None
+    if "-1743" in r.stderr:
+        return "macOS doesn't let this app use Photos yet. Allow it in System Settings, Privacy & Security, Automation, then try again."
+    return "Photos couldn't show it. It may have another library open. Copy the name and search for it in Photos."
 
 
 def day(created):

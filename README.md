@@ -95,8 +95,9 @@ This builds a small pretend home folder and its own Trash, so you can click ever
 |---|---|
 | Access to Desktop, Documents and Downloads | To measure them and find copies and old installers |
 | Control of Finder | To move what you chose to the Trash. Asked on your first move |
+| Control of Photos | To open an item there when you click Show in Photos |
 | Access to Photos | To show what takes space in your library |
-| Full Disk Access (optional, you turn it on yourself) | Some folders in Library, such as Mail and device backups, show as 0 without it. The Photos tab may need it too. It is in System Settings > Privacy & Security |
+| Full Disk Access (optional, you turn it on yourself) | Some folders in Library, such as Mail and device backups, show as 0 without it. The Photos and videos tab may need it too. It is in System Settings > Privacy & Security |
 
 With the Terminal version, these permissions go to Terminal.
 
@@ -124,7 +125,12 @@ Before anything moves, you see the full list once more:
 
 ![The last look before a move, with every item and its size](docs/review.png)
 
-**Photos** shows what fills your Photos library: originals, edited versions and previews. It lists what you already deleted but still takes space, big videos, screen recordings and old screenshots, and says where in Photos to remove them. The app never changes a Photos library, because moving its files by hand breaks it. It reads the list of photos from a temporary copy, and doesn't show names from your Hidden album.
+**Photos and videos** has two parts:
+
+- *Files on this Mac* lists the photos and videos in your folders, biggest first, with a picture of each. Tick the ones you don't want and move them to the Trash.
+- *In the Photos app* shows what fills your Photos library: big videos and photos, screen recordings, old screenshots, and what you deleted but still takes space. **Show in Photos** opens an item there, so you can delete it.
+
+The app never changes a Photos library, because moving its files by hand breaks it. It reads the list of photos from a temporary copy, and doesn't show names from your Hidden album.
 
 ## How Smart decides
 
