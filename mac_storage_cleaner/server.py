@@ -9,7 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, folders, junk, measure, preview, smart, trash
+from . import __version__, folders, junk, measure, photos, preview, smart, trash
 from .config import cfg
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -42,6 +42,11 @@ def junk_rows(q):
     return junk.rows()
 
 
+def photos_report(q):
+    measure.forget_sizes()  # the person may have deleted something in Photos since the last look
+    return photos.report()
+
+
 def reveal(body):
     path = body.get("path", "")
     if os.path.isabs(path) and in_reach(path) and os.path.lexists(path) and not cfg.demo:
@@ -72,6 +77,7 @@ GET = {
     "/api/explore": explore,
     "/api/apps": lambda q: measure.apps(),
     "/api/junk": junk_rows,
+    "/api/photos": photos_report,
     "/api/big": lambda q: measure.big_files(),
     "/api/smart": lambda q: smart.status(),
     "/api/preview": lambda q: preview.show(q.get("key", [""])[0]),

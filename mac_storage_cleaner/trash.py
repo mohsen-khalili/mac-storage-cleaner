@@ -109,6 +109,8 @@ def why_not(path):
         return "This folder is off limits."
     if os.path.isdir(path) and os.path.dirname(path) == cfg.home:
         return "Folders directly in your home folder are left alone."
+    if any(part.endswith(".photoslibrary") for part in fold(path).split(os.sep)):
+        return "It is part of a Photos library. Delete photos in Photos, or the library breaks."
     if st.st_dev != os.stat(cfg.home).st_dev:
         return "It is on another disk, where the Trash may not work."
     return None

@@ -408,12 +408,50 @@ async function big(show) {
     el("span", { class: "soft" }, `in ${plural(rows.length, "file")} over 500 MB. Red means nobody opened it for six months.`)),
   el("table", {}, el("tr", {}, el("th", { class: "num" }, "Size"), el("th", {}, "File"), el("th", {}, "Last used"), el("th", {})),
     rows.map(r => el("tr", {}, el("td", { class: "num" }, size(r.kb)), el("td", {}, r.name, el("div", { class: "path" }, short(r.path))),
-      el("td", { class: r.old ? "old" : null }, r.days === 0 ? "today" : plural(r.days, "day") + " ago"), el("td", {}, finderButton(r.path))))));
+      el("td", { class: r.old ? "old" : null }, r.days === 0 ? "today" : plural(r.days, "day") + " ago"), el("td", {}, /\.photoslibrary\//i.test(r.path) ? el("button", { class: "quiet", onclick: () => open("photos") }, "Photos tab") : finderButton(r.path))))));
+}
+
+/* ---------------------------------------------------------------- Photos */
+
+async function photos(show) {
+  show(waiting("Looking through your Photos library. A big one can take a few minutes."));
+  const { libraries } = await api("/api/photos");
+  if (!libraries.length) {
+    return show(el("div", { class: "intro" }, el("h2", {}, "No Photos library here"), el("p", {}, "There is none in your home folder.")));
+  }
+  show(
+    el("div", { class: "note" }, "This tab only looks. Delete photos in Photos itself, because moving files out of the library by hand breaks it. ",
+      el("b", {}, "With iCloud Photos, what you delete also goes from your other devices.")),
+    libraries.map(photoLibrary),
+    el("section", { class: "find" }, el("h3", {}, "More ways to save space"), el("ul", { class: "tips" },
+      el("li", {}, "If you use iCloud Photos, turn on Optimize Mac Storage in Photos, Settings, iCloud. Your Mac then keeps smaller versions when space runs low, and the originals stay in iCloud."),
+      el("li", {}, "Photos finds pictures you have twice. Open Duplicates in its sidebar and choose Merge."),
+      el("li", {}, "What you delete goes to Recently Deleted first. The space comes free when you empty that too."))));
+}
+
+function photoLibrary(lib) {
+  const most = Math.max(1, ...lib.parts.map(p => p.kb));
+  return [
+    el("div", { class: "top" }, lib.locked ? null : el("span", { class: "total" }, size(lib.kb)),
+      el("div", {}, el("b", {}, lib.name), el("div", { class: "path" }, short(lib.path))), el("span", { class: "grow" }), finderButton(lib.path)),
+    lib.error ? el("p", { class: "note bad" }, lib.error, lib.locked ? " You can allow it in System Settings, Privacy & Security, Full Disk Access." : "") : null,
+    lib.parts.length ? el("table", { class: "parts" }, lib.parts.map(p => el("tr", {}, el("td", { class: "num" }, size(p.kb)),
+      el("td", {}, p.label, el("div", { class: "path" }, p.note)), el("td", { class: "length" }, bar(p.kb, most))))) : null,
+    lib.away ? el("p", { class: "soft away" }, `${plural(lib.away, "more item")} ${lib.away === 1 ? "has its original" : "have their originals"} only in iCloud, so deleting ${lib.away === 1 ? "it" : "them"} frees little here.`) : null,
+    lib.groups.map(photoGroup)];
+}
+
+function photoGroup(g) {
+  return el("section", { class: "find" },
+    el("h3", {}, `${g.title} (${g.count})`, el("span", { class: "num" }, size(g.kb))), el("p", {}, g.why), el("p", {}, g.how),
+    el("table", {}, g.items.map(i => el("tr", {}, el("td", { class: "num" }, size(i.kb)), el("td", {}, i.name),
+      el("td", { class: "soft" }, i.date), el("td", {}, copyButton(i.name))))),
+    g.count > g.items.length ? el("p", {}, `${g.count - g.items.length} more in Photos.`) : null);
 }
 
 /* ---------------------------------------------------------------- tabs */
 
-const TABS = { explore, smart, junk, apps, big };
+const TABS = { explore, smart, junk, apps, big, photos };
 let currentTab = "explore", visit = 0;
 
 // Opens a tab. `show` replaces the view, and does nothing once the person has gone to another tab.

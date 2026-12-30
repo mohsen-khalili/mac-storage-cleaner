@@ -10,6 +10,7 @@ Bug reports and ideas are welcome as issues. Please don't send code for now: the
 | `mac_storage_cleaner/smart.py` | The checks behind the Smart tab |
 | `mac_storage_cleaner/junk.py` | The list of well-known places |
 | `mac_storage_cleaner/projects.py`, `android.py`, `docker.py` | What each of them knows about its tool |
+| `mac_storage_cleaner/photos.py` | The Photos tab. It only looks |
 | `mac_storage_cleaner/preview.py` | The dry run |
 | `mac_storage_cleaner/measure.py`, `folders.py` | Sizes and dates, and the one-line explanations in Explore |
 | `mac_storage_cleaner/server.py`, `web/` | The local server and the page |

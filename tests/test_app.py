@@ -2,6 +2,8 @@
 import http.client
 import json
 import os
+import pathlib
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -9,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from mac_storage_cleaner import android, demo, docker, folders, junk, measure, preview, projects, shell, smart, trash
+from mac_storage_cleaner import android, demo, docker, folders, junk, measure, photos, preview, projects, shell, smart, trash
 from mac_storage_cleaner.config import cfg
 from mac_storage_cleaner.server import Server
 
@@ -302,6 +304,70 @@ class JunkTab(OnDemoHome):
         for r in junk.rows():
             preview.show(r.get("preview") or "")
         self.assertEqual(before, sorted(os.path.join(h, f) for h, _, fs in os.walk(cfg.home) for f in fs))
+
+
+class Photos(OnDemoHome):
+    LIBRARY = "Pictures/Photos Library.photoslibrary"
+
+    def look(self):
+        return photos.report()["libraries"][0]
+
+    def names(self, library):
+        return {g["id"]: [i["name"] for i in g["items"]] for g in library["groups"]}
+
+    def test_what_takes_space(self):
+        lib = self.look()
+        self.assertNotIn("error", lib)
+        self.assertEqual(self.names(lib), {"deleted": ["IMG_1180.MOV", "IMG_4102.HEIC"], "videos": ["IMG_2041.MOV", "IMG_3377.MOV"],
+                                           "recordings": ["RPReplay_Final.MP4"], "screenshots": ["IMG_3920.PNG"]})
+        self.assertEqual(lib["away"], 1)  # the picture from a shared album was never here
+        self.assertEqual(sum(p["kb"] for p in lib["parts"]), lib["kb"])
+
+    def test_hidden_photos_are_never_named(self):
+        with sqlite3.connect(cfg.path(self.LIBRARY, "database/Photos.sqlite")) as db:
+            db.execute("UPDATE ZASSET SET ZHIDDEN = 1")
+        db.close()
+        lib = self.look()
+        self.assertEqual(self.names(lib), {"deleted": []})
+        self.assertEqual(lib["groups"][0]["count"], 2)
+
+    def test_a_live_photo_counts_with_its_video(self):
+        kb = photos.sizes_on_disk(cfg.path(self.LIBRARY, "originals"))
+        self.assertGreaterEqual(kb["80000000-DE30-4000-8000-000000000008"], 1024 * 1024)  # two files of 0.5 GB
+
+    def test_changes_photos_has_not_merged_yet_are_seen_and_left_alone(self):
+        folder = cfg.path(self.LIBRARY, "database")
+        db = sqlite3.connect(os.path.join(folder, "Photos.sqlite"))
+        self.addCleanup(db.close)
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("UPDATE ZASSET SET ZTRASHEDSTATE = 1")
+        db.commit()
+
+        def state():
+            return {n: pathlib.Path(folder, n).read_bytes() for n in os.listdir(folder)}
+
+        before = state()
+        self.assertEqual(list(self.names(self.look())), ["deleted"])
+        self.assertEqual(state(), before)
+
+    def test_an_unknown_database_still_shows_sizes(self):
+        with open(cfg.path(self.LIBRARY, "database/Photos.sqlite"), "wb") as f:
+            f.write(b"not a database" * 100)
+        lib = self.look()
+        self.assertIn("error", lib)
+        self.assertTrue(lib["parts"])
+
+    def test_a_library_macos_keeps_closed(self):
+        with mock.patch.object(photos.os, "listdir", side_effect=PermissionError):
+            self.assertTrue(self.look()["locked"])
+
+    def test_nothing_in_a_library_ever_moves(self):
+        os.makedirs(cfg.path("Pictures/Old.PhotosLibrary/originals"))
+        for rel in (self.LIBRARY, self.LIBRARY + "/originals", self.LIBRARY + "/resources/derivatives/0/preview.jpeg",
+                    "Pictures/Old.PhotosLibrary/originals"):
+            self.assertIn("Photos library", trash.why_not(cfg.path(rel)), rel)
+            self.assertFalse(trash.move([trash.offer(cfg.path(rel))])[0]["ok"])
+            self.assertTrue(self.exists(rel))
 
 
 class TheServer(OnDemoHome):

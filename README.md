@@ -95,7 +95,8 @@ This builds a small pretend home folder and its own Trash, so you can click ever
 |---|---|
 | Access to Desktop, Documents and Downloads | To measure them and find copies and old installers |
 | Control of Finder | To move what you chose to the Trash. Asked on your first move |
-| Full Disk Access (optional, you turn it on yourself) | Some folders in Library, such as Mail and device backups, show as 0 without it. It is in System Settings > Privacy & Security |
+| Access to Photos | To show what takes space in your library |
+| Full Disk Access (optional, you turn it on yourself) | Some folders in Library, such as Mail and device backups, show as 0 without it. The Photos tab may need it too. It is in System Settings > Privacy & Security |
 
 With the Terminal version, these permissions go to Terminal.
 
@@ -123,6 +124,8 @@ Before anything moves, you see the full list once more:
 
 ![The last look before a move, with every item and its size](docs/review.png)
 
+**Photos** shows what fills your Photos library: originals, edited versions and previews. It lists what you already deleted but still takes space, big videos, screen recordings and old screenshots, and says where in Photos to remove them. The app never changes a Photos library, because moving its files by hand breaks it. It reads the list of photos from a temporary copy, and doesn't show names from your Hidden album.
+
 ## How Smart decides
 
 | Suggestion | When it appears |
@@ -143,7 +146,7 @@ These are good guesses, not facts. Read the reason before you tick something.
 - Moves go through Finder, so **Put Back** works.
 - The page can only choose from what the app itself suggested. It can't send the app a path.
 - Right before a move, the app checks each item again. If a file changed, a project was edited or the other copy is gone, the item stays.
-- Some folders are off limits, whatever happens: `.ssh`, Keychains, Mail, Messages, Safari, cloud drives, and your main folders themselves, such as Documents and Library.
+- Some folders are off limits, whatever happens: `.ssh`, Keychains, Mail, Messages, Safari, Photos libraries, cloud drives, and your main folders themselves, such as Documents and Library.
 - It doesn't follow links, and it doesn't touch other disks.
 - Docker, Homebrew, simulators and similar tools keep their own records, so the app shows you their command and never runs it. **Those commands delete for good.** They don't use the Trash.
 - Only your Mac can reach the page, and only with a secret that is new each time the app starts.

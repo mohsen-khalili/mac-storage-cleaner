@@ -1,5 +1,10 @@
 # Changes
 
+## Not released yet
+
+- **Photos:** a new tab that shows what fills your Photos library and where in Photos to free space.
+- Nothing inside a Photos library can be moved to the Trash, whatever suggests it.
+
 ## 1.0.1
 
 - **Buy me a coffee** now opens the Buy Me a Coffee site in your browser. The app itself still sends nothing to the internet.

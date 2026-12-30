@@ -25,4 +25,5 @@ app = BUNDLE(files, name="Mac Storage Cleaner.app", icon=os.path.join(SPECPATH, 
                  "NSDesktopFolderUsageDescription": "To measure what is on your Desktop.",
                  "NSDocumentsFolderUsageDescription": "To measure what is in Documents and find copies.",
                  "NSDownloadsFolderUsageDescription": "To measure what is in Downloads and find old installers.",
+                 "NSPhotoLibraryUsageDescription": "To show what takes space in your Photos library. Nothing in it is changed.",
              })

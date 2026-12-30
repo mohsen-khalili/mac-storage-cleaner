@@ -35,5 +35,11 @@ ABOUT = {
 }
 
 
+PHOTOS = ("A Photos library, with your pictures and Photos' own records of them. Don't change anything in here by hand. "
+          "The Photos tab shows what takes the space and where in Photos to remove it.")
+
+
 def about(path):
+    if ".photoslibrary" in path.lower():
+        return PHOTOS
     return ABOUT.get(path[len(cfg.home) + 1:]) if path.startswith(cfg.home + "/") else None

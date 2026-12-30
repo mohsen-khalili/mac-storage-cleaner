@@ -9,6 +9,7 @@ import json
 import os
 import plistlib
 import shutil
+import sqlite3
 import tempfile
 import time
 
@@ -66,6 +67,38 @@ class Home:
                 newest = days if newest is None else min(newest, days)
             self.ages[here] = newest if newest is not None else 1
             os.utime(here, (now - self.ages[here] * DAY - 60,) * 2)
+
+
+# original name, GB, days old, kind (1 is video), subtype, deleted, hidden, how it came in, more files that belong to it
+PHOTOS = [
+    ("IMG_2041.MOV", 6.2, 420, 1, 0, 0, 0, 6, ()), ("IMG_3377.MOV", 3.1, 150, 1, 101, 0, 0, 6, ()),
+    ("IMG_1180.MOV", 2.4, 45, 1, 0, 1, 0, 6, ()), ("IMG_4102.HEIC", 0.4, 12, 0, 0, 1, 0, 6, ()),
+    ("RPReplay_Final.MP4", 1.6, 210, 1, 103, 0, 0, 6, ()), ("IMG_3920.PNG", 0.02, 95, 0, 10, 0, 0, 6, ()),
+    ("IMG_4150.PNG", 0.02, 3, 0, 10, 0, 0, 6, ()), ("IMG_3001.HEIC", 0.5, 200, 0, 2, 0, 0, 6, ("_3.mov",)),
+    ("IMG_2222.MOV", 0.9, 300, 1, 0, 0, 1, 6, ()), ("IMG_0007.HEIC", 0, 900, 0, 0, 0, 0, 6, ()),
+    ("Shared picnic.JPG", 0, 60, 0, 0, 0, 0, 4, ()),
+]
+
+
+def photo_library(h):
+    """The parts of a Photos library that the app reads. A size of 0 means that only iCloud has the original."""
+    lib = "Pictures/Photos Library.photoslibrary"
+    h.file(f"{lib}/resources/derivatives/0/preview.jpeg", 2.6 * GB)
+    h.file(f"{lib}/resources/renders/0/edit.jpeg", 1.1 * GB)
+    path = os.path.join(h.base, lib, "database", "Photos.sqlite")
+    os.makedirs(os.path.dirname(path))
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE ZASSET (Z_PK INTEGER PRIMARY KEY, ZFILENAME, ZDATECREATED, ZKIND, ZKINDSUBTYPE, ZTRASHEDSTATE, ZHIDDEN, ZSAVEDASSETTYPE)")
+    db.execute("CREATE TABLE ZADDITIONALASSETATTRIBUTES (ZASSET, ZORIGINALFILENAME)")
+    for n, (name, gb, days, kind, subtype, deleted, hidden, saved, more) in enumerate(PHOTOS, 1):
+        uuid, ext = f"{n:X}0000000-DE30-4000-8000-00000000000{n:X}", os.path.splitext(name)[1].lower()
+        for end in (ext,) + more if gb else ():
+            h.file(f"{lib}/originals/{uuid[0]}/{uuid}{end}", gb * GB)
+        db.execute("INSERT INTO ZASSET VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                   (n, uuid + ext, time.time() - days * DAY - 978307200, kind, subtype, deleted, hidden, saved))
+        db.execute("INSERT INTO ZADDITIONALASSETATTRIBUTES VALUES (?, ?)", (n, name))
+    db.commit()
+    db.close()
 
 
 def build(base):
@@ -148,7 +181,7 @@ def build(base):
     h.file("Desktop/Screen Recording 2026-03-02 at 10.12.44.mov", 3.1 * GB, 200)
     h.file("Desktop/Screenshot 2026-05-11 at 09.30.02.png", 0.01 * GB, 150)
     h.file("Movies/Garden timelapse raw.mov", 18.5 * GB, 410)
-    h.file("Pictures/Photos Library.photoslibrary/originals/all.heic", 24 * GB, 1)
+    photo_library(h)
     h.file("Music/Demos/take-7.wav", 0.8 * GB, 45)
 
     # Library

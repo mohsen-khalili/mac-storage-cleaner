@@ -108,6 +108,10 @@ code { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var
 .find .row .path { font-size: 12px; } .find .buttons { display: flex; gap: 6px; }
 .find .foot { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 
+/* Photos */
+.parts { margin: 0 0 14px; } .away { margin-bottom: 14px; }
+.tips { margin: 8px 0 0; padding-left: 18px; max-width: 72ch; } .tips li { margin-bottom: 6px; }
+
 footer { padding: 0 var(--side) 100px; font-size: 12px; color: var(--soft); display: flex; flex-wrap: wrap; gap: 4px 16px; } footer a { color: inherit; } #coffee { margin-left: auto; }
 
 /* What is ticked, and the last look before a move */
