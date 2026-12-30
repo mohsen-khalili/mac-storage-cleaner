@@ -165,8 +165,6 @@ These are good guesses, not facts. Read the reason before you tick something.
 - The first look at a big folder can take a few minutes.
 - To uninstall, move the app or the folder to the Trash. It keeps no settings and no history.
 
-If Mac Storage Cleaner helped you, you can [buy me a coffee](https://buymeacoffee.com/m.khalili).
-
 ## Work on the code
 
 ```
