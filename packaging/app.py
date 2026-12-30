@@ -1,7 +1,5 @@
 """The Mac app: the same page in a window of its own. Closing the window quits the app."""
-import re
 import sys
-import urllib.error
 import urllib.request
 
 from mac_storage_cleaner.server import Server
@@ -15,11 +13,6 @@ def check(server):
     for name, words in (("licence.txt", "GNU GENERAL PUBLIC LICENSE"), ("notices.txt", "pywebview")):
         assert words in urllib.request.urlopen(page + name, timeout=10).read().decode()
     print("The licence and the notices are in the app.")
-    try:
-        coffee = urllib.request.urlopen(page + "coffee/index.html", timeout=10).read().decode()
-        print("Coffee address in the app:", re.search(r'id="address"[^>]*>([^<]*)<', coffee).group(1))
-    except urllib.error.HTTPError:
-        print("The coffee page is off.")
     import webview  # noqa: F401
     print("The app starts and finds its files.")
 

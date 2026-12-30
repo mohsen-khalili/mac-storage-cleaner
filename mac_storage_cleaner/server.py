@@ -14,10 +14,6 @@ from .config import cfg
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 PAGES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
-# The coffee page exists only after packaging/make_coffee.py. It opens in the browser and holds no secret.
-COFFEE = {"index.html": "text/html", "page.css": "text/css", "page.js": "text/javascript", "qr.svg": "image/svg+xml"}
-if os.path.exists(os.path.join(WEB, "coffee", "index.html")):
-    PAGES.update({"/coffee/" + name: ("coffee/" + name, kind) for name, kind in COFFEE.items()})
 # The licence is in the source folder and in the Mac app. The app also has the notices of the software inside it.
 ROOT = os.path.dirname(os.path.dirname(WEB))
 if getattr(sys, "frozen", False) or os.path.exists(os.path.join(ROOT, "pyproject.toml")):

@@ -23,7 +23,7 @@ mac-storage-cleaner = "mac_storage_cleaner.__main__:main"
 packages = ["mac_storage_cleaner"]
 
 [tool.setuptools.package-data]
-mac_storage_cleaner = ["web/*", "web/coffee/*"]
+mac_storage_cleaner = ["web/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "mac_storage_cleaner.__version__" }

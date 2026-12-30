@@ -14,7 +14,7 @@ Bug reports and ideas are welcome as issues. Please don't send code for now: the
 | `mac_storage_cleaner/measure.py`, `folders.py` | Sizes and dates, and the one-line explanations in Explore |
 | `mac_storage_cleaner/server.py`, `web/` | The local server and the page |
 | `mac_storage_cleaner/demo.py` | The made-up Mac for `--demo`, the tests and the pictures |
-| `packaging/` | The Mac app, its icon, the licences of what it carries, and the page for small thanks |
+| `packaging/` | The Mac app, its icon, and the licences of what it carries |
 
 ## Rules that keep people's files safe
 
