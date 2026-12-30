@@ -11,7 +11,7 @@ See what fills your Mac, get suggestions with a reason for each one, and clean u
 *All pictures here show made-up files.*
 
 - **It knows developer leftovers.** Old `node_modules`, Docker images, Android SDK versions, Xcode builds and [much more](#what-it-knows-about-developer-tools).
-- **Nothing is deleted.** Things you choose go to the Trash, so you can put them back.
+- **Nothing is deleted for good.** Things you choose go to the Trash, so you can put them back. Photos in iCloud go to Recently Deleted in Photos.
 - **You see it first.** Every suggestion has a preview that changes nothing, and you confirm the full list before a move.
 - **It stays on your Mac.** The app sends nothing to the internet. It has no account and no tracking.
 - **It is free and open source.** It covers the disk space part of what paid Mac cleaners do: a map of your disk, caches, leftovers, copies, big files and unused apps. It doesn't scan for malware or tune your Mac.
@@ -96,10 +96,10 @@ This builds a small pretend home folder and its own Trash, so you can click ever
 | Access to Desktop, Documents and Downloads | To measure them and find copies and old installers |
 | Control of Finder | To move what you chose to the Trash. Asked on your first move |
 | Control of Photos | To open an item there when you click Show in Photos |
-| Access to Photos | To show what takes space in your library |
+| Access to Photos | To show what takes space in your library, and to delete an item from iCloud when you click Delete |
 | Full Disk Access (optional, you turn it on yourself) | Some folders in Library, such as Mail and device backups, show as 0 without it. The Photos and videos tab may need it too. It is in System Settings > Privacy & Security |
 
-With the Terminal version, these permissions go to Terminal.
+With the Terminal version, these permissions go to Terminal. Other apps with a terminal inside, such as Visual Studio Code, may not be allowed to ask for photos, and then Delete doesn't work there.
 
 ## What each tab does
 
@@ -128,9 +128,9 @@ Before anything moves, you see the full list once more:
 **Photos and videos** has two parts:
 
 - *Files on this Mac* lists the photos and videos in your folders, biggest first, with a picture of each. Tick the ones you don't want and move them to the Trash.
-- *In the Photos app* shows what fills your Photos library: big videos and photos, screen recordings, old screenshots, and what you deleted but still takes space. **Show in Photos** opens an item there, so you can delete it.
+- *In the Photos app* shows what fills your Photos library: big videos and photos, screen recordings, old screenshots, and what you deleted but still takes space. It also lists the biggest ones that only iCloud has, with their size there. **Show in Photos** opens an item there, so you can delete it. What only iCloud has also gets a **Delete** button: macOS asks you to confirm, and the item goes to Recently Deleted.
 
-The app never changes a Photos library, because moving its files by hand breaks it. It reads the list of photos from a temporary copy, and doesn't show names from your Hidden album.
+The app never touches the files in a Photos library, because moving them by hand breaks it. Photos does the deleting. It reads the list of photos from a temporary copy, and doesn't show names from your Hidden album.
 
 ## How Smart decides
 

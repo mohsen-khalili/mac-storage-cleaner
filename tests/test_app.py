@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from mac_storage_cleaner import android, demo, docker, folders, junk, measure, media, photos, preview, projects, shell, smart, trash
+from mac_storage_cleaner import android, demo, docker, folders, junk, measure, media, photokit, photos, preview, projects, shell, smart, trash
 from mac_storage_cleaner.config import cfg
 from mac_storage_cleaner.server import Server
 
@@ -319,8 +319,9 @@ class Photos(OnDemoHome):
         lib = self.look()
         self.assertNotIn("error", lib)
         self.assertEqual(self.names(lib), {"deleted": ["IMG_1180.MOV", "IMG_4102.HEIC"], "videos": ["IMG_2041.MOV", "IMG_3377.MOV"], "pictures": ["IMG_3001.HEIC"],
-                                           "recordings": ["RPReplay_Final.MP4"], "screenshots": ["IMG_3920.PNG"]})
-        self.assertEqual(lib["away"], 1)  # the picture from a shared album was never here
+                                           "recordings": ["RPReplay_Final.MP4"], "screenshots": ["IMG_3920.PNG"],
+                                           "cloud": ["IMG_0815.MOV", "IMG_0007.HEIC"]})  # the picture from a shared album was never here
+        self.assertEqual(lib["away"], 1)  # its size is unknown
         self.assertEqual(sum(p["kb"] for p in lib["parts"]), lib["kb"])
 
     def test_hidden_photos_are_never_named(self):
@@ -330,6 +331,19 @@ class Photos(OnDemoHome):
         lib = self.look()
         self.assertEqual(self.names(lib), {"deleted": []})
         self.assertEqual(lib["groups"][0]["count"], 2)
+
+    def test_what_only_icloud_has_is_seen_through_the_largest_preview(self):
+        uuid = "C0000000-DE30-4000-8000-00000000000C"
+        folder = cfg.path(self.LIBRARY, "resources/derivatives")
+        for rel, size in (("C/%s_1_105_c.jpeg", 900), ("masters/C/%s_4_5005_c.jpeg", 300), ("C/%s.THM", 5000)):
+            path = os.path.join(folder, rel % uuid)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(b"x" * size)
+        video, photo = next(g for g in self.look()["groups"] if g["id"] == "cloud")["items"]
+        self.assertEqual(video["kb"], int(4.8 * demo.GB))
+        self.assertEqual(photos.path_of(video["id"]), os.path.join(folder, f"C/{uuid}_1_105_c.jpeg"))
+        self.assertIsNone(media.picture(photo["id"]))  # no preview, so the letters stay
 
     def test_a_live_photo_counts_with_its_video(self):
         kb = photos.sizes_on_disk(cfg.path(self.LIBRARY, "originals"))
@@ -345,6 +359,35 @@ class Photos(OnDemoHome):
             run.reset_mock()
             self.assertIsNotNone(photos.show("photo-unknown"))
             run.assert_not_called()
+
+    def test_only_what_icloud_has_can_be_deleted_and_macos_has_the_last_word(self):
+        ids = {g["id"]: g["items"][0]["id"] for g in self.look()["groups"]}
+        with mock.patch("subprocess.run") as run:
+            self.assertFalse(photos.delete(ids["cloud"])["deleted"])  # the demo has no real photos
+            with mock.patch.object(cfg, "demo", False):
+                for wrong in (ids["videos"], ids["deleted"], "photo-unknown", None):
+                    self.assertFalse(photos.delete(wrong)["deleted"])
+                run.assert_not_called()
+                for code, out in ((0, "stopped\n"), (0, "missing\n"), (0, "refused\n"), (0, "failed\n"), (1, ""), (-6, "")):
+                    run.return_value = mock.Mock(returncode=code, stdout=out)
+                    answer = photos.delete(ids["cloud"])
+                    self.assertFalse(answer["deleted"])
+                    self.assertTrue(answer["message"])
+                run.return_value = mock.Mock(returncode=0, stdout="deleted\n")
+                self.assertTrue(photos.delete(ids["cloud"])["deleted"])
+                self.assertEqual(run.call_args[0][0][1:], ["-m", "mac_storage_cleaner.photokit", "C0000000-DE30-4000-8000-00000000000C"])
+                run.reset_mock()
+                self.assertFalse(photos.delete(ids["cloud"])["deleted"])  # a second click does nothing
+                run.assert_not_called()
+
+    @unittest.skipUnless(sys.platform == "darwin", "needs macOS")
+    def test_macos_can_call_back_into_python(self):
+        mac, ran = photokit.Mac(), []
+        queue = mac.send(mac.send(mac.cls("NSOperationQueue"), "alloc"), "init")
+        for _ in range(20):
+            mac.send(queue, "addOperationWithBlock:", mac.block(lambda: ran.append(1)), types=[photokit.P], returns=None)
+        mac.send(queue, "waitUntilAllOperationsAreFinished", returns=None)
+        self.assertEqual(len(ran), 20)
 
     def test_changes_photos_has_not_merged_yet_are_seen_and_left_alone(self):
         folder = cfg.path(self.LIBRARY, "database")

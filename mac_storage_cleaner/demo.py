@@ -76,8 +76,10 @@ PHOTOS = [
     ("RPReplay_Final.MP4", 1.6, 210, 1, 103, 0, 0, 6, ()), ("IMG_3920.PNG", 0.02, 95, 0, 10, 0, 0, 6, ()),
     ("IMG_4150.PNG", 0.02, 3, 0, 10, 0, 0, 6, ()), ("IMG_3001.HEIC", 0.5, 200, 0, 2, 0, 0, 6, ("_3.mov",)),
     ("IMG_2222.MOV", 0.9, 300, 1, 0, 0, 1, 6, ()), ("IMG_0007.HEIC", 0, 900, 0, 0, 0, 0, 6, ()),
-    ("Shared picnic.JPG", 0, 60, 0, 0, 0, 0, 4, ()),
+    ("Shared picnic.JPG", 0, 60, 0, 0, 0, 0, 4, ()), ("IMG_0815.MOV", 0, 700, 1, 0, 0, 0, 6, ()),
+    ("From a message.JPG", 0, 30, 0, 0, 0, 0, 12, ()),
 ]
+IN_ICLOUD = {"IMG_0007.HEIC": 0.02, "Shared picnic.JPG": 0.01, "IMG_0815.MOV": 4.8}  # GB, for the ones with a size of 0 above
 
 
 def photo_library(h):
@@ -89,14 +91,14 @@ def photo_library(h):
     os.makedirs(os.path.dirname(path))
     db = sqlite3.connect(path)
     db.execute("CREATE TABLE ZASSET (Z_PK INTEGER PRIMARY KEY, ZFILENAME, ZDATECREATED, ZKIND, ZKINDSUBTYPE, ZTRASHEDSTATE, ZHIDDEN, ZSAVEDASSETTYPE)")
-    db.execute("CREATE TABLE ZADDITIONALASSETATTRIBUTES (ZASSET, ZORIGINALFILENAME)")
+    db.execute("CREATE TABLE ZADDITIONALASSETATTRIBUTES (ZASSET, ZORIGINALFILENAME, ZORIGINALFILESIZE)")
     for n, (name, gb, days, kind, subtype, deleted, hidden, saved, more) in enumerate(PHOTOS, 1):
         uuid, ext = f"{n:X}0000000-DE30-4000-8000-00000000000{n:X}", os.path.splitext(name)[1].lower()
         for end in (ext,) + more if gb else ():
             h.file(f"{lib}/originals/{uuid[0]}/{uuid}{end}", gb * GB)
         db.execute("INSERT INTO ZASSET VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                    (n, uuid + ext, time.time() - days * DAY - 978307200, kind, subtype, deleted, hidden, saved))
-        db.execute("INSERT INTO ZADDITIONALASSETATTRIBUTES VALUES (?, ?)", (n, name))
+        db.execute("INSERT INTO ZADDITIONALASSETATTRIBUTES VALUES (?, ?, ?)", (n, name, int((gb or IN_ICLOUD.get(name, 0)) * GB) or None))
     db.commit()
     db.close()
 

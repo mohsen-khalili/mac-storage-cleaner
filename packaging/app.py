@@ -18,6 +18,9 @@ def check(server):
 
 
 def main():
+    if "--delete-photo" in sys.argv:  # the app starts itself like this: see photos.delete
+        from mac_storage_cleaner import photokit
+        return photokit.main(sys.argv)
     if "--demo" in sys.argv:
         from mac_storage_cleaner import demo
         demo.use()

@@ -438,9 +438,12 @@ function thumb(id, name) {
   return box;
 }
 
-async function lookAt(id, name) {
+// Shows a larger picture. With `remove` it also asks whether to delete the item.
+async function lookAt(id, name, remove) {
   const box = $("dialog"), place = el("div", { class: "look" }, "Opening…");
-  box.replaceChildren(el("h2", {}, name), place, el("div", { class: "foot" }, closeButton("Close")));
+  box.replaceChildren(el("h2", {}, remove ? `Delete ${name}?` : name), place,
+    remove ? el("p", { class: "soft" }, "With iCloud Photos it also goes from your other devices. You can get it back from Recently Deleted in Photos for about 30 days.") : null,
+    el("div", { class: "foot" }, closeButton(remove ? "Cancel" : "Close"), remove ? el("button", { class: "act", onclick: remove }, "Delete") : null));
   if (!box.open) box.showModal();
   try {
     const { image } = await api("/api/picture?big=1&id=" + encodeURIComponent(id));
@@ -491,7 +494,7 @@ async function libraryPart(show) {
   const { libraries } = await api("/api/photos");
   if (!libraries.length) return show(el("p", { class: "soft" }, "There is no Photos library in your home folder."));
   show(
-    el("div", { class: "note" }, "Delete these in Photos itself, because moving files out of the library by hand breaks it. ",
+    el("div", { class: "note" }, "Photos itself has to delete these, because moving files out of the library by hand breaks it. ",
       el("b", {}, "With iCloud Photos, what you delete also goes from your other devices.")),
     libraries.map(photoLibrary),
     el("section", { class: "find" }, el("h3", {}, "More ways to save space"), el("ul", { class: "tips" },
@@ -508,12 +511,12 @@ function photoLibrary(lib) {
     lib.error ? el("p", { class: "note bad" }, lib.error, lib.locked ? " You can allow it in System Settings, Privacy & Security, Full Disk Access." : "") : null,
     lib.parts.length ? el("table", { class: "parts" }, lib.parts.map(p => el("tr", {}, el("td", { class: "num" }, size(p.kb)),
       el("td", {}, p.label, el("div", { class: "path" }, p.note)), el("td", { class: "length" }, bar(p.kb, most))))) : null,
-    lib.away ? el("p", { class: "soft away" }, `${plural(lib.away, "more item")} ${lib.away === 1 ? "has its original" : "have their originals"} only in iCloud, so deleting ${lib.away === 1 ? "it" : "them"} frees little here.`) : null,
+    lib.away ? el("p", { class: "soft away" }, `${plural(lib.away, "more item")} ${lib.away === 1 ? "has" : "have"} no original on this Mac, so deleting ${lib.away === 1 ? "it" : "them"} frees little here.`) : null,
     lib.groups.map(photoGroup)];
 }
 
 function photoGroup(g) {
-  const few = 10, rows = g.items.map(i => photoRow(i, g.id !== "deleted"));
+  const few = 10, rows = g.items.map(i => photoRow(i, g.id !== "deleted", g.id === "cloud"));
   rows.slice(few).forEach(r => { r.hidden = true; });
   const more = el("button", { class: "quiet", onclick: () => { rows.forEach(r => { r.hidden = false; }); more.remove(); } }, `Show ${rows.length - few} more`);
   return el("section", { class: "find" },
@@ -522,7 +525,7 @@ function photoGroup(g) {
     g.count > g.items.length ? el("p", {}, `${g.count - g.items.length} not listed here.`) : null);
 }
 
-function photoRow(i, canShow) {
+function photoRow(i, canShow, canDelete) {
   const problem = el("div", { class: "path", role: "status" });
   const showIt = async () => {
     problem.textContent = "Opening Photos…";
@@ -532,9 +535,23 @@ function photoRow(i, canShow) {
       problem.textContent = err.message;
     }
   };
+  const deleteIt = async () => {
+    $("dialog").close();
+    problem.textContent = "macOS is asking you to confirm…";
+    buttons.hidden = true;
+    try {
+      const { deleted, message } = await api("/api/delete-photo", { id: i.id });
+      problem.textContent = message;
+      buttons.hidden = deleted;
+    } catch (err) {
+      problem.textContent = err.message;
+      buttons.hidden = false;
+    }
+  };
+  const buttons = el("div", { class: "buttons" }, canShow ? el("button", { class: "quiet", onclick: showIt }, "Show in Photos") : null,
+    canDelete ? el("button", { class: "quiet", onclick: () => lookAt(i.id, i.name, deleteIt) }, "Delete") : null, copyButton(i.name));
   return el("tr", {}, el("td", {}, thumb(i.id, i.name)), el("td", { class: "num" }, size(i.kb)), el("td", {}, i.name, problem),
-    el("td", { class: "soft" }, i.date), el("td", {}, el("div", { class: "buttons" },
-      canShow ? el("button", { class: "quiet", onclick: showIt }, "Show in Photos") : null, copyButton(i.name))));
+    el("td", { class: "soft" }, i.date), el("td", {}, buttons));
 }
 
 /* ---------------------------------------------------------------- tabs */

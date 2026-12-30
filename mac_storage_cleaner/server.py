@@ -90,6 +90,7 @@ POST = {
     "/api/trash": move,
     "/api/reveal": reveal,
     "/api/show": lambda body: {"problem": photos.show(body.get("id"))},
+    "/api/delete-photo": lambda body: photos.delete(body.get("id")),
 }
 
 

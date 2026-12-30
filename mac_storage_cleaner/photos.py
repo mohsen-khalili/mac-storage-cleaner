@@ -1,17 +1,20 @@
-"""The Photos app's library: what fills it, and where in Photos to remove it. Only looks.
+"""The Photos app's library: what fills it, and where in Photos to remove it.
 
 Photos keeps its own records of every file in the library, so moving one by hand would break it. trash.why_not
 refuses everything in a library, and this tab makes no offers. The database is read from a private copy, because
 Photos often has the real one open. Items in the Hidden album are never listed by name.
+
+The one change this file can start is `delete`: it asks macOS, which asks the person, and Photos does the work.
 """
 import hashlib
 import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 
-from . import shell
+from . import photokit, shell
 from .config import cfg
 from .measure import children, date, days_since, file_kb, folder_kb, only_in_icloud
 
@@ -21,7 +24,8 @@ SHOWN = 100
 BIG_VIDEO, BIG_PHOTO = 100 * MB, 10 * MB
 SCREENSHOT, SCREEN_RECORDING = 10, 103  # ZKINDSUBTYPE
 SHARED_ALBUM, ELSEWHERE = 4, 10  # ZSAVEDASSETTYPE: these never have an original in the library
-_listed = {}  # id -> (Photos' own id, path of the original)
+_listed = {}  # id -> (Photos' own id, path of the original, or of Photos' preview if only iCloud has the original)
+_deletable = set()  # the ids that the page may ask to delete: what only iCloud has
 
 # folder in the library, label, note
 PARTS = [
@@ -34,7 +38,7 @@ PARTS = [
 SHOW_IT = "Show in Photos opens the item there. Press Delete to remove it, and it goes to Recently Deleted."
 
 QUERY = """SELECT a.ZFILENAME, x.ZORIGINALFILENAME, a.ZDATECREATED, a.ZKIND, a.ZKINDSUBTYPE, a.ZTRASHEDSTATE, a.ZHIDDEN,
-                  a.ZSAVEDASSETTYPE
+                  a.ZSAVEDASSETTYPE, x.ZORIGINALFILESIZE
            FROM ZASSET a LEFT JOIN ZADDITIONALASSETATTRIBUTES x ON x.ZASSET = a.Z_PK"""
 
 
@@ -76,7 +80,8 @@ def look(path):
         assets = read_assets(path)
     except (OSError, sqlite3.Error):
         return dict(row, error="The list of photos couldn't be read, so you only see sizes. Quit Photos and look again.")
-    row["groups"], row["away"] = sort_out(assets, sizes_on_disk(os.path.join(path, "originals")))
+    row["groups"], row["away"] = sort_out(assets, sizes_on_disk(os.path.join(path, "originals")),
+                                          previews(os.path.join(path, "resources", "derivatives")))
     return row
 
 
@@ -142,18 +147,41 @@ def sizes_on_disk(originals):
     return found
 
 
+def previews(derivatives):
+    """{id: path of the largest preview that Photos keeps}. This is all there is to see when only iCloud has the original."""
+    found = {}
+    for folder in children(derivatives) + children(os.path.join(derivatives, "masters")):
+        try:
+            with os.scandir(folder) as it:
+                for e in it:
+                    if e.name.lower().endswith((".jpeg", ".jpg")) and e.is_file(follow_symlinks=False):
+                        size = e.stat(follow_symlinks=False).st_size
+                        if size > found.get(key(e.name), (0, None))[0]:
+                            found[key(e.name)] = (size, e.path)
+        except OSError:
+            continue
+    return {name: path for name, (_, path) in found.items()}
+
+
 def key(filename):
     return os.path.splitext(filename or "")[0].split("_")[0].upper()
 
 
 # ---------------------------------------------------------------- what is worth a look
-def sort_out(assets, on_disk):
-    """(groups for the page, how many items have their original only in iCloud)"""
-    deleted, videos, pictures, recordings, screenshots, away = [], [], [], [], [], 0
-    for filename, original, created, kind, subtype, trashed, hidden, saved in assets:
+def sort_out(assets, on_disk, seen_as):
+    """(groups for the page, how many more items have no original here)"""
+    deleted, videos, pictures, recordings, screenshots, cloud, away = [], [], [], [], [], [], 0
+    for filename, original, created, kind, subtype, trashed, hidden, saved, size in assets:
         kb, path = on_disk.get(key(filename), (None, None))
         if kb is None:
-            away += not trashed and saved not in (SHARED_ALBUM, ELSEWHERE)
+            if trashed or saved in (SHARED_ALBUM, ELSEWHERE):
+                continue
+            if hidden or not size:  # Photos doesn't know the size of some, such as pictures from Messages
+                away += 1
+                continue
+            item_id = remember(key(filename), seen_as.get(key(filename)))
+            _deletable.add(item_id)
+            cloud.append({"name": original or filename, "kb": size * cfg.scale // 1024, "date": day(created), "id": item_id})
             continue
         item = {"name": None if hidden else original or filename, "kb": kb, "date": day(created)}
         if not hidden:
@@ -181,6 +209,9 @@ def sort_out(assets, on_disk):
               "In Photos, open Media Types in the sidebar, then Screen Recordings.", recordings),
         group("screenshots", "Old screenshots", "More than a month old.",
               "In Photos, open Media Types in the sidebar, then Screenshots.", screenshots),
+        group("cloud", "Only in iCloud", "The originals of these are in iCloud and not on this Mac. The sizes are what they take in iCloud. "
+              "Deleting one frees space there, and only a little here.", "Delete asks macOS to remove the item. macOS asks you once more, "
+              "and then it goes to Recently Deleted in Photos.", cloud),
     ]
     return [g for g in groups if g["count"]], away
 
@@ -192,7 +223,7 @@ def group(gid, title, why, how, items):
 
 
 def remember(uuid, path):
-    item_id = "photo-" + hashlib.sha256(path.encode(errors="surrogateescape")).hexdigest()[:16]
+    item_id = "photo-" + hashlib.sha256((path or uuid).encode(errors="surrogateescape")).hexdigest()[:16]
     _listed[item_id] = (uuid, path)
     return item_id
 
@@ -221,6 +252,38 @@ def show(item_id):
     if "-1743" in r.stderr:
         return "macOS doesn't let this app use Photos yet. Allow it in System Settings, Privacy & Security, Automation, then try again."
     return "Photos couldn't show it. It may have another library open. Copy the name and search for it in Photos."
+
+
+ANSWERS = {
+    photokit.DELETED: "Deleted. It stays in Recently Deleted in Photos for about 30 days, and the space comes free after that.",
+    photokit.STOPPED: "Not deleted, because you chose not to.",
+    photokit.MISSING: "Photos doesn't have this item any more, or it belongs to a library that Photos doesn't use now. Look again.",
+    photokit.REFUSED: "macOS doesn't let this app use your photos yet. Allow it in System Settings, Privacy & Security, Photos, then try again. "
+                      "If it isn't listed there, use the Mac app, or start this from Terminal.",
+    photokit.FAILED: "Photos couldn't delete it. Click Show in Photos and delete it there.",
+}
+
+
+def delete(item_id):
+    """Asks macOS to delete one item that only iCloud has. The person confirms it in a window of macOS itself."""
+    if item_id not in _deletable:
+        return {"deleted": False, "message": "This photo is no longer in the list. Look again."}
+    if cfg.demo:
+        return {"deleted": False, "message": "The demo has no real photos to delete."}
+    # The Mac app has no Python to call, so there it starts itself again: see packaging/app.py.
+    helper = ["--delete-photo"] if getattr(sys, "frozen", False) else ["-m", "mac_storage_cleaner.photokit"]
+    try:
+        r = subprocess.run([sys.executable] + helper + [_listed[item_id][0]], capture_output=True, text=True, errors="replace",
+                           stdin=subprocess.DEVNULL, timeout=900, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    except (OSError, subprocess.TimeoutExpired):
+        return {"deleted": False, "message": "There was no answer. Look in Photos to see if it is still there."}
+    if r.returncode < 0:  # macOS stopped it: the app it was started from has no text for asking about photos
+        return {"deleted": False, "message": "macOS doesn't let the app you started this from ask for your photos. "
+                                             "Use the Mac app, or start it from Terminal."}
+    answer = r.stdout.strip()
+    if answer == photokit.DELETED:
+        _deletable.discard(item_id)
+    return {"deleted": answer == photokit.DELETED, "message": ANSWERS.get(answer, ANSWERS[photokit.FAILED])}
 
 
 def day(created):
