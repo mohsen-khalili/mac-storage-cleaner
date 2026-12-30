@@ -76,6 +76,7 @@ td .link { border: 0; background: none; padding: 0; color: var(--high-ink); font
 input[type=checkbox] { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--high); }
 code { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--ground); border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px; overflow-wrap: anywhere; }
 .command { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.command .command { margin-top: 0; } /* one inside another, as in Smart, sits level with its neighbours */
 
 /* Preview */
 .preview { padding: 14px 16px; margin: 4px 0 8px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; max-height: 420px; overflow: auto; font-size: 13px; }
